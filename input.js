@@ -35,7 +35,7 @@ const IN={
       if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault()});
     addEventListener('keyup',e=>{this.keys[e.code]=false});
     addEventListener('blur',()=>{this.keys={};this.reset()});
-    addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){this.mouse.x=e.clientX;this.mouse.y=e.clientY;
+    addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){this.mouse.x=e.clientX;this.mouse.y=e.clientY;this.mouse.moved=true;
       if(this.mode!=='mouse'){this.mode='mouse';document.body.classList.remove('touch')}}});
     addEventListener('mouseup',e=>{if(e.button===0)this.held.atk=false});
     addEventListener('contextmenu',e=>e.preventDefault());

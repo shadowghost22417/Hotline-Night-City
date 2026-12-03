@@ -22,7 +22,7 @@ function screenToWorld(cx,cy){const c=G.cam,sx=cx*W/innerWidth-W/2,sy=cy*H/inner
 function updateCamera(dt){
   const p=G.player,c=G.cam;let lx=0,ly=0;
   if(p.alive){
-    if(IN.mode==='mouse'){const w=screenToWorld(IN.mouse.x,IN.mouse.y);lx=clamp((w.x-p.x)*.32,-70,70);ly=clamp((w.y-p.y)*.32,-55,55)}
+    if(IN.mode==='mouse'&&IN.mouse.moved){const w=screenToWorld(IN.mouse.x,IN.mouse.y);lx=clamp((w.x-p.x)*.32,-70,70);ly=clamp((w.y-p.y)*.32,-55,55)}
     else{lx=Math.cos(p.a)*(IN.aim.active?55:30);ly=Math.sin(p.a)*(IN.aim.active?45:25)}}
   const k=Math.min(1,dt*6);c.x+=(p.x+lx-c.x)*k;c.y+=(p.y+ly-c.y)*k;
   c.a=Math.sin(G.t*.55)*.035+Math.sin(G.t*.23)*.02;

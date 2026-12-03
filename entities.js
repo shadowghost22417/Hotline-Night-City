@@ -50,7 +50,7 @@ function updatePlayer(dt){
   p.cd-=dt;p.swingT-=dt;p.inv-=dt;p.dashCd-=dt;p.energy=Math.min(100,p.energy+dt*3);
   if(p.exec){updateExec(p,dt);return}
   const mv=IN.move(),ml=Math.hypot(mv.x,mv.y);
-  if(IN.mode==='mouse'){const w=screenToWorld(IN.mouse.x,IN.mouse.y);p.a=Math.atan2(w.y-p.y,w.x-p.x)}
+  if(IN.mode==='mouse'&&IN.mouse.moved){const w=screenToWorld(IN.mouse.x,IN.mouse.y);p.a=Math.atan2(w.y-p.y,w.x-p.x)}
   else if(IN.aim.active)p.a=assistAim(p,Math.atan2(IN.aim.y,IN.aim.x),.28,330);
   else if(ml>.2)p.a=turnTo(p.a,Math.atan2(mv.y,mv.x),16*dt);
   let vx,vy;
