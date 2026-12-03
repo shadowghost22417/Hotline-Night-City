@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="Hotline NC">
 <meta name="theme-color" content="#0a0612">
 <title>Hotline NC</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
@@ -51,6 +54,20 @@
   <p class="sub">NEW CASCADIA &middot; 2089</p>
   <button class="big" id="bStart">START MISSION</button>
   <p class="hint" id="titleHint"></p>
+  <p class="hint ios" id="iosHint"></p>
+</div>
+
+<!-- mission select -->
+<div id="missions" class="screen hidden">
+  <h2 class="neon">PICK A JOB</h2>
+  <div id="msList"></div>
+  <button id="bMsBack" class="small">BACK</button>
+</div>
+
+<!-- story scene: apartment / car with a holo-call -->
+<div id="scene" class="screen hidden clear">
+  <button id="bSkip" class="small">SKIP &#9654;&#9654;</button>
+  <div class="sceneHint" id="sceneHint">TAP TO CONTINUE</div>
 </div>
 
 <!-- loadout -->
@@ -91,10 +108,11 @@
 <div id="results" class="screen hidden">
   <h2 class="neon">BUILDING CLEARED</h2>
   <div class="resWrap"><div id="resTable"></div><div id="resGrade"></div></div>
+  <div id="resBest"></div>
   <div class="row">
     <button class="big" id="bRetry">RETRY</button>
     <button id="bResLoadout">LOADOUT</button>
-    <button id="bResTitle">TITLE</button>
+    <button id="bResTitle">JOBS</button>
   </div>
 </div>
 
@@ -110,6 +128,7 @@
 <script src="entities.js?v=3"></script>
 <script src="hacking.js?v=3"></script>
 <script src="devices.js?v=3"></script>
+<script src="story.js?v=3"></script>
 <script src="ui.js?v=3"></script>
 <script src="game.js?v=3"></script>
 </body>

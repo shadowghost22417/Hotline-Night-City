@@ -6,7 +6,8 @@ const G={state:'title',t:0,ts:1,chrono:0,hitstop:0,shake:0,flash:0,flashCol:'#ff
   cam:{x:0,y:0,a:0},L:null,levelC:null,lightC:null,player:null,enemies:[],doors:[],bullets:[],thrown:[],grenades:[],pickups:[],popups:[],after:[],
   score:0,combo:0,comboT:0,maxCombo:0,kills:0,killTypes:new Set(),implantKills:0,time:0,cleared:false,deadT:0,deadShown:false,
   loadout:{weapon:'katana',imp:{nervous:'chrono',arms:'scythe',optics:null,skin:'dermal',deck:'paraline'},hacks:['short','reboot','ping']},
-  scan:null,uploads:[],ping:0};
+  scan:null,uploads:[],ping:0,mi:0,called:{}};
+function curMission(){return MISSIONS[G.mi]||MISSIONS[0]}
 
 function resize(){
   H=Math.max(220,Math.min(290,Math.round(innerHeight/3)));W=Math.round(H*innerWidth/innerHeight);
@@ -35,7 +36,7 @@ function updateCamera(dt){
 // Dying restarts only the floor you are on, from the moment you entered it.
 const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','grenades','cleared','devices'];
 function makeFloor(i){
-  const L=buildLevel(MAPS[i]);GORE.init(L);
+  const M=curMission(),L=buildLevel(M.floors[i],M);GORE.init(L);
   return{L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
     enemies:L.spawns.map(s=>spawnEnemy(s.type,s.x,s.y)),pickups:L.items.map(it=>({x:it.x,y:it.y,w:newWeapon(it.id),a:rnd(6.28)})),
     bullets:[],thrown:[],grenades:[],cleared:false,devices:makeDevices(L)}}
@@ -47,9 +48,11 @@ function checkpoint(){const p=G.player;
     score:G.score,kills:G.kills,killTypes:new Set(G.killTypes),implantKills:G.implantKills,maxCombo:G.maxCombo}}
 function resetFx(){G.scan=null;G.uploads=[];G.ping=0;G.intrusion=null;G.offline=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
   G.popups=[];G.after=[];SFX.chrono(false)}
-function floorMsg(){UI.msg(G.fi===0?(allCleared()?'GET TO THE CAR':'FLOOR 1 · KILL THEM ALL'):'FLOOR 2 · PENTHOUSE',2)}
+function floorMsg(){const n=G.floors.length;
+  if(allCleared())UI.msg(G.fi===0?'GET TO THE CAR':'ALL CLEAR · HEAD BACK DOWN',2);
+  else UI.msg('FLOOR '+(G.fi+1)+' · '+(G.fi===n-1&&n>1?'TOP FLOOR':'KILL THEM ALL'),2)}
 function newRun(){
-  G.floors=MAPS.map((_,i)=>makeFloor(i));useFloor(0);
+  G.floors=curMission().floors.map((_,i)=>makeFloor(i));useFloor(0);G.called={};CALL.cur=null;
   G.player=newPlayer(G.L.start.x,G.L.start.y,newWeapon(G.loadout.weapon));
   Object.assign(G,{score:0,kills:0,killTypes:new Set(),implantKills:0,maxCombo:0,time:0});resetFx();G.stairLock=false;
   checkpoint();G.cam.x=G.player.x;G.cam.y=G.player.y-30;G.fade={t:.35,mid:true};
@@ -63,19 +66,24 @@ function restartFloor(){
   Object.assign(G,{score:ck.score,kills:ck.kills,killTypes:new Set(ck.killTypes),implantKills:ck.implantKills,maxCombo:ck.maxCombo});
   resetFx();G.cam.x=p.x;G.cam.y=p.y;G.fade={t:.35,mid:true};UI.show(null);UI.hud(true);floorMsg();
 }
-function stairsActive(){return G.L.stairs&&(G.fi===0?G.cleared&&!G.floors[1].cleared:G.cleared)}
+// U leads up once this floor is clear and the next one isn't; V leads down once everything above is clear
+function stairActive(s){if(!G.cleared)return false;const n=G.floors.length;
+  if(s.up)return G.fi+1<n&&!G.floors[G.fi+1].cleared;
+  for(let k=G.fi+1;k<n;k++)if(!G.floors[k].cleared)return false;return G.fi>0}
+function stairsActive(){return G.L.stairs.some(stairActive)}
 function goFloor(to){
-  if(G.fade)return;SFX.play('door');
+  if(G.fade)return;SFX.play('door');const from=G.fi;
   G.fade={t:0,mid:false,fn:()=>{
     const p=G.player;dropCarry(p);stashFloor();useFloor(to);G.bullets=[];G.thrown=[];G.grenades=[];
-    p.x=G.L.arrive.x;p.y=G.L.arrive.y;p.a=Math.atan2(p.y-G.L.stairs.y,p.x-G.L.stairs.x);p.exec=null;p.anim=null;p.dashT=0;
+    const st=G.L.stairs.find(s=>s.up===(to<from))||G.L.stairs[0];
+    p.x=st.arrive.x;p.y=st.arrive.y;p.a=Math.atan2(p.y-st.y,p.x-st.x);p.exec=null;p.anim=null;p.dashT=0;
     p.plates=hasImp('dermal')?1:0;   // fresh plating each floor
-    G.after=[];G.popups=[];G.uploads=[];G.scan=null;G.intrusion=null;G.stairLock=true;G.cam.x=p.x;G.cam.y=p.y;checkpoint();floorMsg()}};
+    G.after=[];G.popups=[];G.uploads=[];G.scan=null;G.intrusion=null;G.stairLock=true;G.cam.x=p.x;G.cam.y=p.y;checkpoint();floorMsg();storyCall('enter',to)}};
 }
 function checkExits(p){
-  if(G.fade)return;const L=G.L,st=L.stairs;
-  if(G.stairLock){if(!st||Math.hypot(p.x-st.x,p.y-st.y)>24)G.stairLock=false}
-  else if(st&&stairsActive()&&Math.hypot(p.x-st.x,p.y-st.y)<13){goFloor(G.fi===0?1:0);return}
+  if(G.fade)return;const L=G.L;
+  if(G.stairLock){if(L.stairs.every(s=>Math.hypot(p.x-s.x,p.y-s.y)>24))G.stairLock=false}
+  else for(const s of L.stairs)if(stairActive(s)&&Math.hypot(p.x-s.x,p.y-s.y)<13){goFloor(G.fi+(s.up?1:-1));return}
   if(L.exit&&allCleared()&&Math.hypot(p.x-L.exit.x,p.y-L.exit.y)<24)finishRun();
 }
 function addKill(e,kind,o={}){
@@ -92,10 +100,11 @@ function finishRun(){
   const t=G.time,timeB=Math.max(0,Math.round((240-t)*40)),flex=G.killTypes.size*300,comboB=G.maxCombo*300,impB=G.implantKills*200;
   const total=G.score+timeB+flex+comboB+impB;
   const grade=total>=30000?'A+':total>=24000?'A':total>=18000?'B':total>=13000?'C':total>=8500?'D':'F';
-  SFX.play('clear');
-  UI.showResults({total,grade,rows:[['KILLS',G.kills],['KILL POINTS',G.score.toLocaleString('en-US')],
+  SFX.play('clear');PROG.record(G.mi,total,grade);CALL.cur=null;
+  const res={total,grade,best:PROG.best[curMission().id],rows:[['KILLS',G.kills],['KILL POINTS',G.score.toLocaleString('en-US')],
     ['TIME '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),'+'+timeB],['MAX COMBO x'+G.maxCombo,'+'+comboB],
-    ['FLEXIBILITY ('+G.killTypes.size+' styles)','+'+flex],['CYBERWARE KILLS ('+G.implantKills+')','+'+impB]]});
+    ['FLEXIBILITY ('+G.killTypes.size+' styles)','+'+flex],['CYBERWARE KILLS ('+G.implantKills+')','+'+impB]]};
+  const S=STORY[curMission().id];if(G.noStory||!S)UI.showResults(res);else SCENE.play('car',S.post,()=>UI.showResults(res));
 }
 function pause(){if(G.state!=='play')return;endScan();G.state='paused';UI.show('pause');IN.reset()}
 function resume(){G.state='play';UI.show(null);UI.hud(true)}
@@ -126,13 +135,17 @@ function update(dt){
     for(const q of G.popups){q.t-=dt;q.y-=dt*14}G.popups=G.popups.filter(q=>q.t>0);
     if(G.combo>0){G.comboT-=wdt;if(G.comboT<=0)G.combo=0}
     if(!G.cleared&&G.enemies.every(e=>e.dead)){G.cleared=true;SFX.play('clear');
-      UI.msg(G.fi===0?(allCleared()?'FLOOR CLEARED · GET TO THE CAR':'FLOOR CLEARED · GO UPSTAIRS'):'PENTHOUSE CLEARED · HEAD BACK DOWN',3)}
+      const up=G.fi+1<G.floors.length&&!G.floors[G.fi+1].cleared;
+      UI.msg(allCleared()?(G.fi===0?'BUILDING CLEARED · GET TO THE CAR':'BUILDING CLEARED · HEAD BACK DOWN'):up?'FLOOR CLEARED · GO UPSTAIRS':'FLOOR CLEARED · HEAD DOWN',3);
+      storyCall('clear',G.fi)}
     if(G.state==='play')G.time+=dt;
     if(G.state==='dead'){G.deadT+=dt;if(G.deadT>.9&&!G.deadShown){G.deadShown=true;UI.showDead()}}
     if(G.player.alive||G.state==='dead')updateCamera(dt);
     G.shake=Math.min(14,G.shake*Math.pow(.004,dt));G.flash=Math.max(0,G.flash-dt*1.6);G.glitch=Math.max(0,G.glitch-dt);
     UI.updateHud(dt);
-  }else if(G.state==='paused'){if(IN.take('pause'))resume()}
+    CALL.update(dt);
+  }else if(G.state==='scene')SCENE.update(dt);
+  else if(G.state==='paused'){if(IN.take('pause'))resume()}
 }
 
 // ---------- render ----------
@@ -173,13 +186,18 @@ function drawTitleBg(){
 }
 function drawCar(c){const e=G.L.exit;if(!e)return;const s=carSprite();drawRot(c,s,e.x+6,e.y,Math.PI,23,12);
   if(allCleared()){const b=Math.round(Math.sin(G.t*6)*2);drawText(c,'v CAR v',e.x+6,e.y-22+b,PAL.yellow,1)}}
-function drawStairsLabel(c){const s=G.L.stairs;if(!s)return;const on=stairsActive(),b=on?Math.round(Math.sin(G.t*6)*2):0;
-  drawText(c,G.L.stairUp?'^ UP':'v DOWN',s.x-4,s.y-20+b,on?PAL.yellow:'#6b5a8a',1)}
+function drawStairsLabel(c){for(const s of G.L.stairs){const on=stairActive(s),b=on?Math.round(Math.sin(G.t*6)*2):0;
+  drawText(c,s.up?'^ UP':'v DOWN',s.x-4,s.y-20+b,on?PAL.yellow:'#6b5a8a',1)}}
+// club dance floor: tiles light up to the beat
+function drawDance(c){const L=G.L;if(!L.dance.length)return;const beat=Math.floor(G.t*2.2),cols=[PAL.pink,PAL.cyan,PAL.violet,PAL.yellow];
+  c.globalCompositeOperation='lighter';
+  for(const d of L.dance){const h=hash2(d.x+beat*7,d.y+beat*3);if(h<.45)continue;c.globalAlpha=h>.85?.5:.25;c.fillStyle=cols[(d.x+d.y+beat)%4];c.fillRect(d.x*TS+2,d.y*TS+2,12,12)}
+  c.globalAlpha=1;c.globalCompositeOperation='source-over'}
 function drawPopups(c){for(const q of G.popups){c.globalAlpha=Math.min(1,q.t*3);drawText(c,q.text,q.x,q.y,q.col,1)}c.globalAlpha=1}
 function drawIndicators(){
   const ghost=hasImp('ghost'),list=[];
   if(ghost||G.ping>0)for(const e of G.enemies)if(!e.dead)list.push({x:e.x,y:e.y,col:e.state==='alert'?PAL.red:PAL.pink});
-  if(stairsActive())list.push({x:G.L.stairs.x,y:G.L.stairs.y,col:PAL.yellow});
+  for(const s of G.L.stairs)if(stairActive(s))list.push({x:s.x,y:s.y,col:PAL.yellow});
   if(G.L.exit&&allCleared())list.push({x:G.L.exit.x,y:G.L.exit.y,col:PAL.yellow});
   for(const o of list){const s=worldToScreen(o.x,o.y);if(s.x>6&&s.y>6&&s.x<W-6&&s.y<H-6)continue;
     const a=Math.atan2(s.y-H/2,s.x-W/2),m=10;drawRot(ctx,arrowSprite(o.col),clamp(s.x,m,W-m),clamp(s.y,m,H-m),a,4,4)}
@@ -193,7 +211,7 @@ function renderWorld(){
   if(wc.width!==D){wc.width=D;wc.height=D;wctx.imageSmoothingEnabled=false}
   const g=wctx;g.clearRect(0,0,D,D);
   g.save();g.translate(Math.round(D/2-c.x),Math.round(D/2-c.y));
-  g.drawImage(G.levelC,0,0);g.drawImage(GORE.c,0,0);
+  g.drawImage(G.levelC,0,0);drawDance(g);g.drawImage(GORE.c,0,0);
   drawGlass(g);drawDevices(g);drawCar(g);GORE.drawBodies(g);GORE.drawGibs(g);
   if(hasImp('ghost'))drawCones(g);
   drawEntities(g);drawDoors(g);GORE.drawParts(g);
@@ -209,10 +227,11 @@ function renderWorld(){
   if(G.glitch>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(.35,G.glitch*1.6);const o=Math.ceil(G.glitch*14);
     ctx.drawImage(cv,o,0);ctx.drawImage(cv,-o,Math.round(rnd(-1,1)));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   if(G.flash>0){ctx.globalAlpha=Math.min(.6,G.flash);ctx.fillStyle=G.flashCol;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  drawScanOverlay(ctx);drawIndicators();drawFade();
+  drawScanOverlay(ctx);drawIndicators();CALL.draw(ctx,4,Math.round(H*.13));drawFade();
 }
 function render(){
   if(G.state==='play'||G.state==='dead'||G.state==='paused')renderWorld();
+  else if(G.state==='scene')SCENE.draw();
   else drawTitleBg();
 }
 
@@ -225,7 +244,7 @@ function frame(now){
 }
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-resize();loadLoadout();IN.init();UI.init();UI.show('title');
+resize();loadLoadout();PROG.load();IN.init();UI.init();UI.show('title');
 requestAnimationFrame(frame);
 // debug/test hook
-window.HNC={G,newRun,restartFloor,finishRun,goFloor,IN,startFloor:newRun};
+window.HNC={G,newRun,restartFloor,finishRun,goFloor,IN,startFloor:newRun,CALL,SCENE,PROG};

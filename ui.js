@@ -2,7 +2,7 @@
 // HOTLINE NC — menus, loadout clinic, HUD, results
 const $=id=>document.getElementById(id);
 const UI={
-  screens:['title','loadout','dead','pause','results'],
+  screens:['title','missions','scene','loadout','dead','pause','results'],
   show(id){for(const s of this.screens)$(s).classList.toggle('hidden',s!==id)},
   hud(on){$('hud').classList.toggle('hidden',!on);if(!on){$('hackBar').classList.add('hidden')}$('tbtns').classList.toggle('hidden',!on);document.body.classList.toggle('playing',on);if(!on)IN.reset()},
   init(){
@@ -11,7 +11,16 @@ const UI={
       ?'LEFT THUMB: MOVE &middot; RIGHT THUMB: AIM &mdash; PUSH TO THE EDGE TO ATTACK, TAP TO STRIKE<br>STAND OVER A DOWNED ENEMY + ATTACK = TAKEDOWN &middot; BARE FISTS: KEEP TAPPING<br>HACK: SLOW-MO SCAN &mdash; TAP AN ENEMY, THEN A QUICKHACK'
       :'WASD MOVE &middot; MOUSE AIM &middot; LMB ATTACK &middot; RMB GRAB / THROW<br>SPACE IMPLANT &middot; E TAKEDOWN (FISTS: KEEP CLICKING) &middot; R RETRY FLOOR &middot; ESC PAUSE<br>TAB HACK: CLICK AN ENEMY, THEN 1-4 FOR A QUICKHACK';
     const tap=(id,fn)=>$(id).addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('click');fn()});
-    tap('bStart',()=>{SFX.startMusic();try{const d=document.documentElement;if(IN.mode==='touch'&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(_){}this.openLoadout()});
+    // iPad/iPhone: Safari's element fullscreen has a swipe-to-dismiss gesture and an "exit full screen?" prompt that fire
+    // while you use the sticks, so never request it there. The home-screen app is real fullscreen without those.
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+    const standalone=navigator.standalone||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+    if(ios&&!standalone)$('iosHint').innerHTML='FULLSCREEN: SHARE &#8599; &rarr; ADD TO HOME SCREEN, THEN START FROM THE ICON';
+    tap('bStart',()=>{SFX.startMusic();try{const d=document.documentElement;if(!ios&&IN.mode==='touch'&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(_){}this.openMissions()});
+    tap('bMsBack',()=>{G.state='title';this.show('title')});
+    tap('bSkip',()=>CALL.skip());
+    $('scene').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();CALL.tap()});
+    $('sceneHint').textContent=touch?'TAP TO CONTINUE':'CLICK OR SPACE TO CONTINUE';
     tap('bGo',()=>{saveLoadout();newRun()});
     tap('bDeadLoadout',()=>this.openLoadout());
     $('dead').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();restartFloor()});
@@ -22,9 +31,17 @@ const UI={
     tap('bPTitle',()=>{G.state='title';this.hud(false);this.show('title')});
     tap('bRetry',()=>newRun());
     tap('bResLoadout',()=>this.openLoadout());
-    tap('bResTitle',()=>{G.state='title';this.hud(false);this.show('title')});
+    tap('bResTitle',()=>this.openMissions());
     this.buildLoadout();
   },
+  openMissions(){G.state='missions';this.hud(false);this.show('missions');const list=$('msList');list.innerHTML='';
+    MISSIONS.forEach((M,i)=>{const locked=i>=PROG.unlocked,b=document.createElement('button');b.className='ms'+(locked?' locked':'');
+      const best=PROG.best[M.id];
+      b.innerHTML=`<span class="msN">${i+1}</span><span class="msB"><span class="msT">${locked?'LOCKED':M.name}</span><span class="msD">${locked?'Finish the previous job first.':M.blurb}</span>
+        <span class="msF">${M.floors.length} FLOORS${best?` &middot; BEST ${best.toLocaleString('en-US')} &middot; ${PROG.grade[M.id]}`:''}</span></span>`;
+      b.addEventListener('click',e=>{e.preventDefault();SFX.init();if(locked){SFX.play('deny');return}SFX.play('select');this.startMission(i)});
+      list.appendChild(b)})},
+  startMission(i){G.mi=i;G.noStory=false;const S=STORY[MISSIONS[i].id];SCENE.play('apartment',S&&S.pre,()=>this.openLoadout())},
   openLoadout(){G.state='loadout';this.hud(false);this.show('loadout');this.refreshLoadout()},
   info(name,txt){$('loInfo').innerHTML=`<b>${name}</b><br>${txt}`},
   buildLoadout(){
@@ -91,7 +108,7 @@ const UI={
     const tapping=!!(p.exec&&p.exec.mode==='tap'&&p.exec.phase!=='end'),ex=!tapping&&p.alive&&!p.exec&&!p.carry&&!!findDowned(p)&&!enemyInReach(p),ta=$('tAttack');
     const lab=tapping?'TAP!':p.carry?'THROW':ex?'EXECUTE':'ATTACK';
     if(this._c.tA!==lab){this._c.tA=lab;ta.textContent=lab;ta.classList.toggle('exec',ex);ta.classList.toggle('tap',tapping)}
-    if(this._c.fl!==G.fi){this._c.fl=G.fi;this.set('floorTag','FLOOR '+(G.fi+1)+'/'+MAPS.length)}
+    if(this._c.fl!==G.fi){this._c.fl=G.fi;this.set('floorTag','FLOOR '+(G.fi+1)+'/'+G.floors.length)}
     if(this.msgT>0){this.msgT-=dt;if(this.msgT<=0)$('msg').classList.remove('on')}
   },
   // quickhack buttons while a target is selected in scan mode
@@ -110,5 +127,6 @@ const UI={
   showDead(){$('deadSub').textContent=IN.mode==='touch'?'TAP TO RETRY THIS FLOOR':'PRESS R OR CLICK TO RETRY THIS FLOOR';this.show('dead')},
   showResults(r){
     $('resTable').innerHTML=r.rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="tot"><span>TOTAL</span><span>${r.total.toLocaleString('en-US')}</span></div>`;
-    $('resGrade').textContent=r.grade;this.hud(false);this.show('results')},
+    G.state='results';$('resGrade').textContent=r.grade;$('resBest').textContent=curMission().name+' · BEST '+(r.best||r.total).toLocaleString('en-US')+
+      (G.mi+1<MISSIONS.length&&PROG.unlocked>G.mi+1?' · NEXT JOB UNLOCKED':'');this.hud(false);this.show('results')},
 };

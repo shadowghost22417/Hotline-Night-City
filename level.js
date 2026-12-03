@@ -5,64 +5,171 @@ const TS=16;
 // furniture (blocks movement, not sight or bullets): % plant  C couch  J arcade cabinet  K desk  O table  = bar counter
 // hackable devices: Y wall camera  Z wall turret  Q terminal  A vending machine
 // items: h silenced pistol  n throwing knives  g frag grenade  m EMP grenade
-// enemies: T thug  P ganger (pistol)  M merc (smg)  H cyber-dog  F drone  E heavy (riot shield)  N netrunner      items: k katana  w pipe  s shotgun  p pistol  u smg
-const MAPS=[
-  // floor 1 — lobby, bar and offices, street with the car below
-  [
-  '########################################',
-  '#%.....CCC..#..........%.#.....JJJ.....#',
-  '#..T........#.....P......G......M......#',
-  '#...........#..======....G.............#',
-  '#.....k.....D............G.............#',
-  '#.KK........#..O....O....#......w......#',
-  '#...........#....T.......#............%#',
-  '###Y##D######............#####D#########',
-  '#...........#######D######.............#',
-  '#%........A..............F.............U#',
-  '#...H.................................U#',
-  '#...........#####GGG######.............#',
-  '######D######............#####D#########',
-  '#%..........#..CCCC......#............%#',
-  '#....P......D.....M......D......P......#',
-  '#..n........#............#...g.........#',
-  '#.....s..O..#..O......O..#......T......#',
-  '#CC.........#............#.....KKK.....#',
-  '###################D####################',
-  'B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
-  'B,,,,,,,,,,,,,,,,,,S,,,,,,,,,,,,,,,,,,,B',
-  'B,,,X,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
-  'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',],
-  // floor 2 — penthouse
-  [
-  '########################################',
-  '#%..........#............#............%#',
-  '#..KK.h.T...#....OO......#...JJJJ......#',
-  '#...........#....OO..P...G.............#',
-  '#..KK.......D............G.......N.....#',
-  '#.....u.....#...C....C...G.............#',
-  '#...........#....T.......#Q............#',
-  '#####D####Y########D###########D########',
-  '#.A.........F..........................#',
-  '#.....%............H.............%....V#',
-  '#.....................................V#',
-  '#######D########GGGG#######D#####Z######',
-  '#.............#..........#....m........#',
-  '#..====....P..#....M.....#.....CCC.....#',
-  '#.............D....O.....D......O....E.#',
-  '#..O...T......#..........#.............#',
-  '#.........p...#....O.....#..P..........#',
-  '#%............#..........#............%#',
-  '#.............#..........#.............#',
-  '########################################',],
+// _ dance floor (lit tiles)
+// enemies: R boss (security chief)  T thug  P ganger (pistol)  M merc (smg)  H cyber-dog  F drone  E heavy (riot shield)  N netrunner      items: k katana  w pipe  s shotgun  p pistol  u smg
+// missions: every floor is a 40-wide ASCII map. U leads to the next floor, V to the previous one.
+const MISSIONS=[
+  {id:'hotel',name:'HOTEL PARADISO',sign:'HOTEL',theme:0,blurb:'Two floors of Saito muscle in a dying hotel.',
+   floors:[[
+    '########################################',
+    '#%.....CCC..#..........%.#.....JJJ.....#',
+    '#..T........#.....P......G......M......#',
+    '#...........#..======....G.............#',
+    '#.....k.....D............G.............#',
+    '#.KK........#..O....O....#......w......#',
+    '#...........#....T.......#............%#',
+    '###Y##D######............#####D#########',
+    '#...........#######D######.............#',
+    '#%........A..............F............U#',
+    '#...H.................................U#',
+    '#...........#####GGG######.............#',
+    '######D######............#####D#########',
+    '#%..........#..CCCC......#............%#',
+    '#....P......D.....M......D......P......#',
+    '#..n........#............#...g.........#',
+    '#.....s..O..#..O......O..#......T......#',
+    '#CC.........#............#.....KKK.....#',
+    '###################D####################',
+    'B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
+    'B,,,,,,,,,,,,,,,,,,S,,,,,,,,,,,,,,,,,,,B',
+    'B,,,X,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
+    'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+  ],[
+    '########################################',
+    '#%..........#............#............%#',
+    '#..KK.h.T...#....OO......#...JJJJ......#',
+    '#...........#....OO..P...G.............#',
+    '#..KK.......D............G.......N.....#',
+    '#.....u.....#...C....C...G.............#',
+    '#...........#....T.......#Q............#',
+    '#####D####Y########D###########D########',
+    '#.A.........F..........................#',
+    '#.....%............H.............%....V#',
+    '#.....................................V#',
+    '#######D########GGGG#######D#####Z######',
+    '#.............#..........#....m........#',
+    '#..====....P..#....M.....#.....CCC.....#',
+    '#.............D....O.....D......O....E.#',
+    '#..O...T......#..........#.............#',
+    '#.........p...#....O.....#..P..........#',
+    '#%............#..........#............%#',
+    '#.............#..........#.............#',
+    '########################################',
+  ]]},
+  {id:'club',name:'CLUB NEON VEIN',sign:'NEON VEIN',theme:1,blurb:'Dance floor, drones, dogs. VIP lounge upstairs.',
+   floors:[[
+    '########################################',
+    '#JJJ.....#................#....====....#',
+    '#........#..P.........F...#........M...#',
+    '#..T.....D..._______......G............#',
+    '#........#..._______......G..O.....O...#',
+    '#..g.....#..._______..T...G............#',
+    '#....%...#..._______......#...P.....%..#',
+    '####D#####................#####D########',
+    '#.........#Y####D######D###............#',
+    '#..H......#...........#.....H......n...#',
+    '#.........D.....T.....#...............U#',
+    '#..%..A...#...........#...............U#',
+    '#.........#..........C#................#',
+    '######D############D########D###########',
+    '#....%.....#..........#................#',
+    '#..P.......D....M.....D....P....=====..#',
+    '#.......s..#..........#.........T......#',
+    '#..CC......#...O...O..#................#',
+    '###################D####################',
+    'B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
+    'B,,,,,,,,,,,,,,,,,,S,,,,,,,,,,,,,,,,,,,B',
+    'B,,,X,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
+    'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+  ],[
+    '########################################',
+    '#%.......#..........#........JJJJ......#',
+    '#..E.....#....P.....G..................#',
+    '#........D..........G.....N.......F....#',
+    '#..====..#....O.....G..................#',
+    '#........#..........#.........h........#',
+    '###D######Y####D#####Z#####D############',
+    '#......................................#',
+    '#..F........________.........H........V#',
+    '#...........________..................V#',
+    '#..m........________.....T.............#',
+    '######D########GGGG########D############',
+    '#.........#.............#..............#',
+    '#..P......D......M......D.....P....%...#',
+    '#....u....#.............#..............#',
+    '#..CCC....#...O....O....#.....====.....#',
+    '#%........#.............#..........E...#',
+    '#.........#.....Q.......#..............#',
+    '#.........#.............#..............#',
+    '########################################',
+  ]]},
+  {id:'lab',name:'KESSLER BIOTECH',sign:'KESSLER',theme:2,blurb:'Cameras, turrets, netrunners. Their security chief waits on top.',
+   floors:[[
+    '########################################',
+    '#%......#..............#...............#',
+    '#..KK...D....P.........G....K.K....M...#',
+    '#.......#..............G...............#',
+    '#..KK...#.....OO.......G....K.K........#',
+    '#...Q...#..............#...........%...#',
+    '###Y#D######D######Y#####D##############',
+    '#......................................#',
+    '#..H.........F....................T...U#',
+    '#.....................................U#',
+    '#..%...........A.......................#',
+    '#####D#########GGGGGG##########D########',
+    '#.........#..................#.........#',
+    '#..T......D.....M............D...P.....#',
+    '#.........#.........=====....#.........#',
+    '#..CC.....#.........T........#....n....#',
+    '#.....p...#..................#..CC.....#',
+    '###################D####################',
+    'B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
+    'B,,,,,,,,,,,,,,,,,,S,,,,,,,,,,,,,,,,,,,B',
+    'B,,,X,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
+    'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+  ],[
+    '########################################',
+    '#......#.........#.........#..........%#',
+    '#..N...D....M....G....P....D....E......#',
+    '#......#.........G.........#...........#',
+    '#..KK..#...Q.....G....OO...#..KK...g...#',
+    '#......#.........#.........#...........#',
+    '####D########D#########Z#######D########',
+    '#......................................#',
+    '#V.......F.....................H......U#',
+    '#V....................................U#',
+    '#.....................................m#',
+    '######D###########D###########D#########',
+    '#.........#...........#................#',
+    '#..P......D....T......D.....M..........#',
+    '#.........#...........#................#',
+    '#....%....#....A......#.....N.....%....#',
+    '#.........#...........#................#',
+    '########################################',
+  ],[
+    '########################################',
+    '#....#.................................#',
+    '#.T..D.................................#',
+    '#....#.....%...................%.......#',
+    '######.................................#',
+    '#....#..............R..................#',
+    '#.N..D.................................#',
+    '#....#..........E.........E............#',
+    '######.................................#',
+    '#V...D.....%...................%.......#',
+    '#V...#.................................#',
+    '########################################',
+  ]]},
 ];
-const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog',F:'drone',E:'heavy',N:'netrunner'};
+const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog',F:'drone',E:'heavy',N:'netrunner',R:'boss'};
 const ITEM_CH={k:'katana',w:'pipe',s:'shotgun',p:'pistol',u:'smg',h:'whisper',n:'knives',g:'frag',m:'emp'};
 const FURN_CH='%CJKO=';
 
-function buildLevel(MAP){
+function buildLevel(MAP,M={}){
   const h=MAP.length,w=MAP[0].length,n=w*h;
   const L={w,h,grid:new Uint8Array(n),street:new Uint8Array(n),door:new Uint8Array(n),region:new Int16Array(n).fill(-1),
-    doors:[],spawns:[],items:[],glass:[],furn:[],devs:[],stairTiles:[],stairs:null,stairUp:false,start:{x:0,y:0},exit:null,regions:0,map:MAP};
+    doors:[],spawns:[],items:[],glass:[],furn:[],devs:[],stairTiles:[],stairs:[],dance:[],start:{x:0,y:0},exit:null,regions:0,map:MAP,
+    theme:M.theme||0,sign:M.sign||'HOTEL'};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=MAP[y][x]||'#',i=y*w+x,cx=x*TS+8,cy=y*TS+8;
     if(ch==='#')L.grid[i]=1;
@@ -75,7 +182,8 @@ function buildLevel(MAP){
     else if(FURN_CH.includes(ch)){L.grid[i]=4;L.furn.push({ch,x,y})}
     else if(ch==='Y'||ch==='Z'){L.grid[i]=1;L.devs.push({type:ch==='Y'?'camera':'turret',x,y})}
     else if(ch==='Q'||ch==='A'){L.grid[i]=4;L.devs.push({type:ch==='Q'?'terminal':'vending',x,y})}
-    else if(ch==='U'||ch==='V'){L.stairTiles.push({x,y});L.stairUp=ch==='U'}
+    else if(ch==='U'||ch==='V'){L.stairTiles.push({x,y,up:ch==='U'})}
+    else if(ch==='_'){L.dance.push({x,y})}
     else if(ENEMY_CH[ch])L.spawns.push({type:ENEMY_CH[ch],x:cx,y:cy});
     else if(ITEM_CH[ch])L.items.push({id:ITEM_CH[ch],x:cx,y:cy});
   }
@@ -84,10 +192,10 @@ function buildLevel(MAP){
     if(solidCh(x-1,y)&&solidCh(x+1,y))L.doors.push({hx:x*TS,hy:y*TS+8,a0:0,a:0,av:0,len:15,byP:0,tx:x,ty:y});
     else L.doors.push({hx:x*TS+8,hy:y*TS,a0:Math.PI/2,a:Math.PI/2,av:0,len:15,byP:0,tx:x,ty:y});
   }
-  if(L.stairTiles.length){let sx=0,sy=0;for(const t of L.stairTiles){sx+=t.x*TS+8;sy+=t.y*TS+8}
-    const n2=L.stairTiles.length;L.stairs={x:sx/n2,y:sy/n2};
-    const t0=L.stairTiles[0],free=(x,y)=>MAP[y]&&MAP[y][x]==='.';
-    L.arrive=free(t0.x-2,t0.y)?{x:L.stairs.x-30,y:L.stairs.y}:free(t0.x+2,t0.y)?{x:L.stairs.x+30,y:L.stairs.y}:{x:L.stairs.x,y:L.stairs.y+30}}
+  for(const up of[true,false]){const ts=L.stairTiles.filter(t=>t.up===up);if(!ts.length)continue;
+    let sx=0,sy=0;for(const t of ts){sx+=t.x*TS+8;sy+=t.y*TS+8}const st={up,x:sx/ts.length,y:sy/ts.length};
+    const t0=ts[0],free=(x,y)=>MAP[y]&&MAP[y][x]==='.';
+    st.arrive=free(t0.x-2,t0.y)?{x:st.x-30,y:st.y}:free(t0.x+2,t0.y)?{x:st.x+30,y:st.y}:{x:st.x,y:st.y+30};L.stairs.push(st)}
   // rooms = flood fill of interior floor (doors separate rooms)
   for(let i=0;i<n;i++){
     if(L.grid[i]!==0||L.street[i]||L.door[i]||L.region[i]>=0)continue;
@@ -158,12 +266,16 @@ function findPath(L,sx,sy,gx,gy){
 function hash2(x,y){let h=x*374761393+y*668265263;h=(h^(h>>13))*1274126177;return((h^(h>>16))>>>0)/4294967296}
 function bakeLevel(L){
   const c=mk(L.w*TS,L.h*TS),p=P(c),g=p.g;
+  // floor palettes per mission theme: hotel · club · lab
+  const T=[{ck:['#2c2142','#191227'],cp:['#36102c','#43153a'],wd:['#2a1912','#1c100b'],tl:['#0d262c','#06161a','#15394a']},
+    {ck:['#1d1236','#0c0818'],cp:['#3a0a22','#501236'],wd:['#1a1422','#100c16'],tl:['#101a2c','#081020','#1a2a4a']},
+    {ck:['#3a414c','#2d323b'],cp:['#22303c','#2a3a48'],wd:['#30363d','#262b31'],tl:['#38434e','#283038','#4a5865']}][L.theme]||null;
   const STY=[
-    (x,y)=>{for(let j=0;j<2;j++)for(let i=0;i<2;i++)p.rect(x+i*8,y+j*8,8,8,((i+j)&1)?'#2c2142':'#191227')},
-    (x,y)=>{p.rect(x,y,16,16,'#36102c');for(let j=0;j<16;j+=2)for(let i=(j/2)%2;i<16;i+=2)p.dot(x+i,y+j,'#43153a')},
-    (x,y,tx,ty)=>{p.rect(x,y,16,16,'#2a1912');for(let j=0;j<16;j+=4){p.rect(x,y+j,16,1,'#1c100b');p.rect(x+((ty*7+j*5+tx*3)%16),y+j,1,4,'#1c100b')}},
-    (x,y,tx,ty)=>{p.rect(x,y,16,16,'#0d262c');p.rect(x,y,16,1,'#06161a');p.rect(x,y,1,16,'#06161a');
-      if(hash2(tx,ty)<.5)p.dot(x+5,y+7,'#15394a');p.dot(x+11,y+3,'#123540')},
+    (x,y)=>{for(let j=0;j<2;j++)for(let i=0;i<2;i++)p.rect(x+i*8,y+j*8,8,8,((i+j)&1)?T.ck[0]:T.ck[1])},
+    (x,y)=>{p.rect(x,y,16,16,T.cp[0]);for(let j=0;j<16;j+=2)for(let i=(j/2)%2;i<16;i+=2)p.dot(x+i,y+j,T.cp[1])},
+    (x,y,tx,ty)=>{p.rect(x,y,16,16,T.wd[0]);for(let j=0;j<16;j+=4){p.rect(x,y+j,16,1,T.wd[1]);p.rect(x+((ty*7+j*5+tx*3)%16),y+j,1,4,T.wd[1])}},
+    (x,y,tx,ty)=>{p.rect(x,y,16,16,T.tl[0]);p.rect(x,y,16,1,T.tl[1]);p.rect(x,y,1,16,T.tl[1]);
+      if(hash2(tx,ty)<.5)p.dot(x+5,y+7,T.tl[2]);p.dot(x+11,y+3,T.tl[2])},
   ];
   const MAP=L.map,streetTop=MAP.findIndex(r=>r.includes(','));
   const regAt=(tx,ty)=>{const i=ty*L.w+tx;if(L.region[i]>=0)return L.region[i];
@@ -198,14 +310,16 @@ function bakeLevel(L){
     if(open(-1,0)&&tx>0)p.rect(x,y,1,16,col(-1,0));
     if(open(1,0)&&tx<L.w-1)p.rect(x+15,y,1,16,col(1,0));
   }
+  // dance floor: glass tiles (lit at runtime)
+  for(const d of L.dance){const x=d.x*TS,y=d.y*TS;p.rect(x,y,16,16,'#0a0612');p.rect(x+1,y+1,14,14,'#1a1030');p.rect(x+2,y+2,12,1,'#2a1a48')}
   // stairs: steps rise towards the wall
   for(const t of L.stairTiles){const x=t.x*TS,y=t.y*TS;
-    for(let i=0;i<16;i+=3){const k=L.stairUp?i/16:1-i/16;p.rect(x+i,y,3,16,shade('#2c2142',k*.35-.1));p.rect(x+i,y,1,16,'#120b20')}}
+    for(let i=0;i<16;i+=3){const k=t.up?i/16:1-i/16;p.rect(x+i,y,3,16,shade('#2c2142',k*.35-.1));p.rect(x+i,y,1,16,'#120b20')}}
   // furniture
   for(const f of L.furn)drawFurn(p,L,f);
   // neon sign above the entrance
-  if(streetTop>0){const ex=MAP[streetTop-1].indexOf('D'),sx=ex*TS+20,sy=(streetTop-1)*TS+3;p.rect(sx,sy,25,10,'#0b0612');
-    p.rect(sx,sy,25,1,PAL.pink);p.rect(sx,sy+9,25,1,PAL.pink);drawText(g,'HOTEL',sx+13,sy+2,PAL.cyan,1)}
+  if(streetTop>0){const ex=MAP[streetTop-1].indexOf('D'),sw=L.sign.length*4+5,sx=ex*TS+20,sy=(streetTop-1)*TS+3;p.rect(sx,sy,sw,10,'#0b0612');
+    p.rect(sx,sy,sw,1,PAL.pink);p.rect(sx,sy+9,sw,1,PAL.pink);drawText(g,L.sign,sx+sw/2,sy+2,PAL.cyan,1)}
   return c;
 }
 // furniture is baked into the floor; neighbours of the same kind join up
@@ -242,7 +356,7 @@ function bakeLight(L){
     const gr=g.createRadialGradient(cx,cy,4,cx,cy,rad);gr.addColorStop(0,`rgba(${cols[r%cols.length]},.34)`);gr.addColorStop(1,`rgba(${cols[r%cols.length]},0)`);
     g.fillStyle=gr;g.fillRect(cx-rad,cy-rad,rad*2,rad*2)});
   const top=L.map.findIndex(r=>r.includes(','));
-  if(L.stairs){const s=L.stairs,gr=g.createRadialGradient(s.x,s.y,2,s.x,s.y,40);gr.addColorStop(0,'rgba(255,228,77,.35)');gr.addColorStop(1,'rgba(255,228,77,0)');g.fillStyle=gr;g.fillRect(s.x-40,s.y-40,80,80)}
+  for(const s of L.stairs){const gr=g.createRadialGradient(s.x,s.y,2,s.x,s.y,40);gr.addColorStop(0,'rgba(255,228,77,.35)');gr.addColorStop(1,'rgba(255,228,77,0)');g.fillStyle=gr;g.fillRect(s.x-40,s.y-40,80,80)}
   if(top>=0)for(let x=3;x<L.w;x+=7){const cx=x*TS,cy=top*TS+4,rad=48,col=x%2?'5,217,232':'255,42,109';
     const gr=g.createRadialGradient(cx,cy,2,cx,cy,rad);gr.addColorStop(0,`rgba(${col},.4)`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(cx-rad,cy-rad,rad*2,rad*2)}
   return ditherAlpha(c,5); // hard pixel light bands instead of soft gradients

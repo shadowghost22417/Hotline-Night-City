@@ -13,7 +13,7 @@
     12px 100%,12px calc(100% - 4px),8px calc(100% - 4px),8px calc(100% - 8px),4px calc(100% - 8px),4px calc(100% - 12px),0 calc(100% - 12px));
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;
+html,body{width:100%;height:100%;overflow:hidden;position:fixed;inset:0;background:var(--bg);color:#fff;
   font-family:var(--vt);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:none;
   touch-action:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 button{font-family:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -178,3 +178,21 @@ body.touch.playing #tbtns{display:block}
   .loHead h2{font-size:22px}.card{min-height:52px;padding:5px 10px}.card img{width:56px}
   #resGrade{font-size:70px}.neon{font-size:24px}
 }
+
+.hint.ios{color:var(--cyan,#05d9e8);margin-top:10px}
+
+/* mission select */
+#missions{gap:12px}
+#msList{display:flex;flex-direction:column;gap:10px;width:min(760px,100%)}
+#missions button.ms{display:flex;align-items:center;gap:18px;text-align:left;width:100%;min-height:86px;padding:14px 22px;box-shadow:inset 0 0 0 3px var(--pink),inset -6px -6px 0 rgba(0,0,0,.4)}
+#missions button.ms.locked{opacity:.45;box-shadow:inset 0 0 0 3px #4a3a6a}
+.msN{font-size:30px;color:var(--yellow);text-shadow:3px 3px 0 var(--pink)}
+.msB{display:flex;flex-direction:column;gap:6px}
+.msT{font-size:15px;color:#fff}
+.msD{font-family:var(--vt);font-size:21px;color:#cbb8e8;line-height:1}
+.msF{font-family:var(--sk);font-size:12px;color:var(--cyan)}
+/* story scene */
+#scene{justify-content:flex-end;align-items:flex-start;background:transparent}
+#scene #bSkip{position:absolute;top:calc(14px + var(--st));right:calc(16px + var(--sr));min-width:0}
+.sceneHint{font-family:var(--px);font-size:11px;color:#cbb8e8;text-shadow:2px 2px 0 #000;animation:flick 2s steps(1) infinite}
+#resBest{font-family:var(--sk);font-size:14px;color:var(--cyan)}

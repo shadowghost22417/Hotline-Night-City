@@ -5,6 +5,16 @@ Optimized for **iPad** (landscape, touch). Also playable on desktop with mouse a
 
 **Play:** open `index.html` (or host via GitHub Pages). No build step, no dependencies.
 
+## Jobs & story
+Three jobs, unlocked one after another: **Hotel Paradiso** (2 floors) · **Club Neon Vein** (2 floors, dance floor, drones, dogs) ·
+**Kessler Biotech** (3 floors, cameras, turrets, netrunners, boss). Best score and grade per job are saved.
+Before each job you get a holo-call in your apartment, short calls pop up in the corner during the job, and another call plays in the car afterwards.
+Tap / click / Space advances the text, SKIP jumps ahead.
+**Boss:** the security chief parries bullets and knives, telegraphs a dash strike with a red line — knock him down and finish him three times.
+
+**iPad fullscreen:** Safari's fullscreen mode has system swipe gestures that interfere with the sticks, so the game doesn't use it on iPad.
+For real fullscreen: Share → *Add to Home Screen*, then start from the icon.
+
 ## Flow
 1. **Title** → **Ripperdoc**: choose 1 of 3 starting weapons and install cyberware (system load max. 9).
 2. **Floor 1** (lobby, bar, offices): 9 enemies. Clear it, then **take the stairs up**.
@@ -89,5 +99,6 @@ Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, rest
 | `weapons.js`, `cyberware.js` | Weapon data, implants and their effects |
 | `entities.js` | Player, enemy AI, doors, bullets, executions |
 | `hacking.js` | Cyberdeck scan mode, tap targeting, uploads, quickhack effects, enemy intrusions |
+| `story.js` | Holo-calls, apartment / car scenes, progress |
 | `devices.js` | Cameras, turrets, terminals, vending machines, explosions |
 | `ui.js`, `game.js` | Menus, HUD, main loop, camera, scoring |
