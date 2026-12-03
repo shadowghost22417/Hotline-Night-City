@@ -83,6 +83,7 @@ const UI={
     const pas=[];const i=G.loadout.imp;if(i.arms)pas.push(IMPLANTS[i.arms].name);if(i.optics)pas.push(IMPLANTS[i.optics].name);if(i.skin)pas.push('PLATING '+(p.plates?'●':'○'));
     this.set('impPassive',pas.join(' · '));
     $('tImplant').classList.toggle('hidden',!nid);
+    $('hudImplant').classList.toggle('offline',G.offline>0);
     const D=deckDef();$('tHack').classList.toggle('hidden',!D);$('tHack').classList.toggle('act',!!G.scan);$('ramBox').classList.toggle('hidden',!D);
     if(D){this.set('ramName',D.name.replace(' DECK','')+' RAM');const k=D.ram+'|'+p.ram+'|'+(G.scan&&G.scan.target?1:0);
       if(this._c.ram!==k){this._c.ram=k;$('ram').innerHTML=Array.from({length:D.ram},(_,i)=>`<i class="${i<p.ram?'on':''}"></i>`).join('')}}
@@ -97,7 +98,7 @@ const UI={
   hackBar(){const bar=$('hackBar'),s=G.scan;
     if(!s||!s.target){bar.classList.add('hidden');bar.innerHTML='';return}
     const p=G.player;bar.innerHTML='';
-    G.loadout.hacks.forEach((id,i)=>{const H=HACKS[id],b=document.createElement('button');
+    hackOptions(s.target).forEach((id,i)=>{const H=HACKS[id],b=document.createElement('button');
       b.className=(p.ram<H.ram||!hackUsable(id,s.target))?'off':'';
       b.innerHTML=`<img alt="" src="${spriteURL(hackIcon(id),3)}"><span>${H.name}</span><span class="r">${H.ram} RAM</span>${IN.mode==='mouse'?`<span class="key">[${i+1}]</span>`:''}`;
       b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();SFX.init();startUpload(id)});

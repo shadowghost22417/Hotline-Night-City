@@ -47,6 +47,19 @@ Press **HACK** (Tab): the world crawls, everyone in range gets a frame. **Tap an
 | Ping | 1 | Everyone on the floor visible through walls for 6 s |
 RAM refills by 1 every 3 s.
 
+**Devices** can be hacked too (their actions need no slot, only RAM):
+| Device | Hacks |
+|---|---|
+| Wall camera (sweeping cone, sees you → whole floor on alert) | Loop Feed |
+| Wall turret | Friendly Fire (shoots enemies instead) · Shut Down |
+| Terminal | Lockdown (seals the nearest door for 8 s) · Overload (loud flash, lures enemies) |
+| Vending machine | Detonate (explosion kills anyone close, including you) |
+
+## Enemies
+Thug (pipe) · Ganger (pistol) · Merc (SMG, armor) · Cyber-dog · **Drone** (flies over furniture, dies to anything) ·
+**Heavy** (riot shield blocks everything from the front — flank, slam a door, dash or use Hydraulic Fists) ·
+**Netrunner** (keeps distance and uploads an intrusion: if the red bar fills, your implants and deck go offline for 5 s — hit them, break line of sight or blind them).
+
 ## Controls
 **iPad:** left thumb = move stick, right thumb = aim stick (push to the edge = attack, tap = strike).
 Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, restart, pause.
@@ -63,5 +76,6 @@ Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, rest
 | `gore.js` | Blood decals, gibs, corpses, fountains, footprints |
 | `weapons.js`, `cyberware.js` | Weapon data, implants and their effects |
 | `entities.js` | Player, enemy AI, doors, bullets, executions |
-| `hacking.js` | Cyberdeck scan mode, tap targeting, uploads, quickhack effects |
+| `hacking.js` | Cyberdeck scan mode, tap targeting, uploads, quickhack effects, enemy intrusions |
+| `devices.js` | Cameras, turrets, terminals, vending machines, explosions |
 | `ui.js`, `game.js` | Menus, HUD, main loop, camera, scoring |

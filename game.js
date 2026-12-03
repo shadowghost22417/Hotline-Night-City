@@ -33,19 +33,19 @@ function updateCamera(dt){
 // ---------- floors ----------
 // Every floor keeps its own state (blood, bodies, doors, pickups) while you are on another one, Hotline-style.
 // Dying restarts only the floor you are on, from the moment you entered it.
-const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','cleared'];
+const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','cleared','devices'];
 function makeFloor(i){
   const L=buildLevel(MAPS[i]);GORE.init(L);
   return{L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
     enemies:L.spawns.map(s=>spawnEnemy(s.type,s.x,s.y)),pickups:L.items.map(it=>({x:it.x,y:it.y,w:newWeapon(it.id),a:rnd(6.28)})),
-    bullets:[],thrown:[],cleared:false}}
+    bullets:[],thrown:[],cleared:false,devices:makeDevices(L)}}
 function useFloor(i){G.fi=i;const F=G.floors[i];for(const k of FKEYS)G[k]=F[k];GORE.restore(F.gore)}
 function stashFloor(){const F=G.floors[G.fi];for(const k of FKEYS)F[k]=G[k];F.gore=GORE.snapshot()}
 function allCleared(){return G.floors.every(F=>F===G.floors[G.fi]?G.cleared:F.cleared)}
 function checkpoint(){const p=G.player;
   G.ck={fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
     score:G.score,kills:G.kills,killTypes:new Set(G.killTypes),implantKills:G.implantKills,maxCombo:G.maxCombo}}
-function resetFx(){G.scan=null;G.uploads=[];G.ping=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
+function resetFx(){G.scan=null;G.uploads=[];G.ping=0;G.intrusion=null;G.offline=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
   G.popups=[];G.after=[];SFX.chrono(false)}
 function floorMsg(){UI.msg(G.fi===0?(allCleared()?'GET TO THE CAR':'FLOOR 1 · KILL THEM ALL'):'FLOOR 2 · PENTHOUSE',2)}
 function newRun(){
@@ -70,7 +70,7 @@ function goFloor(to){
     const p=G.player;stashFloor();useFloor(to);G.bullets=[];G.thrown=[];
     p.x=G.L.arrive.x;p.y=G.L.arrive.y;p.a=Math.atan2(p.y-G.L.stairs.y,p.x-G.L.stairs.x);p.exec=null;p.anim=null;p.dashT=0;
     p.plates=hasImp('dermal')?1:0;   // fresh plating each floor
-    G.after=[];G.popups=[];G.uploads=[];G.scan=null;G.stairLock=true;G.cam.x=p.x;G.cam.y=p.y;checkpoint();floorMsg()}};
+    G.after=[];G.popups=[];G.uploads=[];G.scan=null;G.intrusion=null;G.stairLock=true;G.cam.x=p.x;G.cam.y=p.y;checkpoint();floorMsg()}};
 }
 function checkExits(p){
   if(G.fade)return;const L=G.L,st=L.stairs;
@@ -114,7 +114,7 @@ function update(dt){
     const target=G.state==='dead'?.35:G.scan?.12:G.chrono>0?.2:1;G.ts+=(target-G.ts)*Math.min(1,dt*10);
     const wdt=dt*G.ts;
     updatePlayer(G.scan?dt*.35:dt);updateHacking(dt);
-    updateDoors(wdt);updateEnemies(wdt);updateBullets(wdt);updateThrown(wdt);GORE.update(wdt);
+    updateDoors(wdt);updateDevices(wdt);updateEnemies(wdt);updateBullets(wdt);updateThrown(wdt);GORE.update(wdt);
     // rainbow trail: a ghost every 22 ms while time is dilated (or while dashing / leaping)
     const pl=G.player;G.afterAcc=(G.afterAcc||0)+dt;
     if(pl.alive&&(G.chrono>0||pl.dashT>0)&&G.afterAcc>.03){G.afterAcc=0;
@@ -193,7 +193,7 @@ function renderWorld(){
   const g=wctx;g.clearRect(0,0,D,D);
   g.save();g.translate(Math.round(D/2-c.x),Math.round(D/2-c.y));
   g.drawImage(G.levelC,0,0);g.drawImage(GORE.c,0,0);
-  drawGlass(g);drawCar(g);GORE.drawBodies(g);GORE.drawGibs(g);
+  drawGlass(g);drawDevices(g);drawCar(g);GORE.drawBodies(g);GORE.drawGibs(g);
   if(hasImp('ghost'))drawCones(g);
   drawEntities(g);drawDoors(g);GORE.drawParts(g);
   g.globalCompositeOperation='lighter';

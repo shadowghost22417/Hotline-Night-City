@@ -40,6 +40,7 @@ function hasImp(id){const i=G.loadout.imp;return i.nervous===id||i.arms===id||i.
 function useImplant(p){
   const id=G.loadout.imp.nervous;
   if(!id){UI.msg('NO ACTIVE IMPLANT',.8);return}
+  if(G.offline>0){UI.msg('IMPLANTS OFFLINE',.8);SFX.play('deny');return}
   const I=IMPLANTS[id];
   if(id==='chrono'){
     if(G.chrono>0)return;

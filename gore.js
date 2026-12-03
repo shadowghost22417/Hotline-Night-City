@@ -143,6 +143,11 @@ function corpseFX(x,y,k,ang,type){
       GORE.blood(hx,hy,0,6.28,80,130);GORE.fountain(b,.9,11,0);gibs(3,['brain','bone','meat'],[50,120],6.28);break}
     case 'fry':{const b=body('crushed',50);b.poolR=rnd(10,14);GORE.spark(hx,hy,40,PAL.cyan,200);GORE.spark(x,y,16,PAL.yellow,120);
       GORE.splat(hx,hy,ang,1);GORE.blood(hx,hy,0,6.28,40,130);gibs(4,['chip','chip','brain','bone'],[60,150],6.28);GORE.fountain(b,.7,11,0);break}
+    case 'wreck':{const b=GORE.body(x,y,ca*90,sa*90,ang,corpseSprite('drone','whole',0),false);b.noPool=true;
+      GORE.spark(x,y,40,PAL.yellow,200);GORE.spark(x,y,20,PAL.cyan,140);GORE.flash(x,y,20,'rgba(255,200,120,.9)');SFX.play('clank');
+      for(let i=0;i<5;i++)GORE.gib(x,y,rnd(6.28),rnd(60,170),'chip','drone');break}
+    case 'blast':{const b=body(Math.random()<.5?'crushed':'upper',260);b.poolR=rnd(14,18);GORE.splat(x,y,ang,1.6);GORE.blood(x,y,ang,2,90,240);
+      gibs(7,['meat','arm','leg','gut','bone','meat','head'],[120,260],2.6);break}
     case 'bite':body('whole',40);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1.4,50,130);gibs(2,['meat','gut']);break;
     default:body('whole',60);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1,40,150);
   }

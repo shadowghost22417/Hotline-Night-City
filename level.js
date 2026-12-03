@@ -3,7 +3,8 @@
 const TS=16;
 // # wall  G glass  B street barrier  D door  . floor  , street  S start  X car/exit  U stairs up  V stairs down
 // furniture (blocks movement, not sight or bullets): % plant  C couch  J arcade cabinet  K desk  O table  = bar counter
-// enemies: T thug  P ganger (pistol)  M merc (smg)  H cyber-dog      items: k katana  w pipe  s shotgun  p pistol  u smg
+// hackable devices: Y wall camera  Z wall turret  Q terminal  A vending machine
+// enemies: T thug  P ganger (pistol)  M merc (smg)  H cyber-dog  F drone  E heavy (riot shield)  N netrunner      items: k katana  w pipe  s shotgun  p pistol  u smg
 const MAPS=[
   // floor 1 — lobby, bar and offices, street with the car below
   [
@@ -14,9 +15,9 @@ const MAPS=[
   '#.....k.....D............G.............#',
   '#.KK........#..O....O....#......w......#',
   '#...........#....T.......#............%#',
-  '######D######............#####D#########',
+  '###Y##D######............#####D#########',
   '#...........#######D######.............#',
-  '#%....................................U#',
+  '#%........A..............F.............U#',
   '#...H.................................U#',
   '#...........#####GGG######.............#',
   '######D######............#####D#########',
@@ -36,31 +37,31 @@ const MAPS=[
   '#%..........#............#............%#',
   '#..KK...T...#....OO......#...JJJJ......#',
   '#...........#....OO..P...G.............#',
-  '#..KK.......D............G.......M.....#',
+  '#..KK.......D............G.......N.....#',
   '#.....u.....#...C....C...G.............#',
-  '#...........#....T.......#.............#',
-  '#####D#############D###########D########',
-  '#......................................#',
+  '#...........#....T.......#Q............#',
+  '#####D####Y########D###########D########',
+  '#.A.........F..........................#',
   '#.....%............H.............%....V#',
   '#.....................................V#',
-  '#######D########GGGG#######D############',
+  '#######D########GGGG#######D#####Z######',
   '#.............#..........#.............#',
   '#..====....P..#....M.....#.....CCC.....#',
-  '#.............D....O.....D......O....T.#',
+  '#.............D....O.....D......O....E.#',
   '#..O...T......#..........#.............#',
   '#.........p...#....O.....#..P..........#',
   '#%............#..........#............%#',
   '#.............#..........#.............#',
   '########################################',],
 ];
-const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog'};
+const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog',F:'drone',E:'heavy',N:'netrunner'};
 const ITEM_CH={k:'katana',w:'pipe',s:'shotgun',p:'pistol',u:'smg'};
 const FURN_CH='%CJKO=';
 
 function buildLevel(MAP){
   const h=MAP.length,w=MAP[0].length,n=w*h;
   const L={w,h,grid:new Uint8Array(n),street:new Uint8Array(n),door:new Uint8Array(n),region:new Int16Array(n).fill(-1),
-    doors:[],spawns:[],items:[],glass:[],furn:[],stairTiles:[],stairs:null,stairUp:false,start:{x:0,y:0},exit:null,regions:0,map:MAP};
+    doors:[],spawns:[],items:[],glass:[],furn:[],devs:[],stairTiles:[],stairs:null,stairUp:false,start:{x:0,y:0},exit:null,regions:0,map:MAP};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=MAP[y][x]||'#',i=y*w+x,cx=x*TS+8,cy=y*TS+8;
     if(ch==='#')L.grid[i]=1;
@@ -71,11 +72,13 @@ function buildLevel(MAP){
     else if(ch==='X'){L.street[i]=1;L.exit={x:cx,y:cy}}
     else if(ch==='D'){L.door[i]=1}
     else if(FURN_CH.includes(ch)){L.grid[i]=4;L.furn.push({ch,x,y})}
+    else if(ch==='Y'||ch==='Z'){L.grid[i]=1;L.devs.push({type:ch==='Y'?'camera':'turret',x,y})}
+    else if(ch==='Q'||ch==='A'){L.grid[i]=4;L.devs.push({type:ch==='Q'?'terminal':'vending',x,y})}
     else if(ch==='U'||ch==='V'){L.stairTiles.push({x,y});L.stairUp=ch==='U'}
     else if(ENEMY_CH[ch])L.spawns.push({type:ENEMY_CH[ch],x:cx,y:cy});
     else if(ITEM_CH[ch])L.items.push({id:ITEM_CH[ch],x:cx,y:cy});
   }
-  const solidCh=(x,y)=>{const c=(MAP[y]||'')[x];return c==='#'||c==='G'||c==='B'||c===undefined};
+  const solidCh=(x,y)=>{const c=(MAP[y]||'')[x];return c==='#'||c==='G'||c==='B'||c==='Y'||c==='Z'||c===undefined};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(MAP[y][x]==='D'){
     if(solidCh(x-1,y)&&solidCh(x+1,y))L.doors.push({hx:x*TS,hy:y*TS+8,a0:0,a:0,av:0,len:15,byP:0,tx:x,ty:y});
     else L.doors.push({hx:x*TS+8,hy:y*TS,a0:Math.PI/2,a:Math.PI/2,av:0,len:15,byP:0,tx:x,ty:y});
@@ -105,12 +108,12 @@ function segInter(ax,ay,bx,by,cx,cy,dx,dy){
   const t=((cx-ax)*r2y-(cy-ay)*r2x)/den,u=((cx-ax)*r1y-(cy-ay)*r1x)/den;return(t>=0&&t<=1&&u>=0&&u<=1)?t:-1}
 function hitDoor(doors,x0,y0,x1,y1){for(const d of doors){const[ex,ey]=doorEnd(d);if(segInter(x0,y0,x1,y1,d.hx,d.hy,ex,ey)>=0)return d}return null}
 
-function collideTiles(L,e,r){
+function collideTiles(L,e,r,fly){
   let hit=false;
   for(let k=0;k<2;k++){
     const x0=Math.floor((e.x-r)/TS),x1=Math.floor((e.x+r)/TS),y0=Math.floor((e.y-r)/TS),y1=Math.floor((e.y+r)/TS);
     for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
-      if(tileAt(L,tx,ty)===0)continue;
+      const tv=tileAt(L,tx,ty);if(tv===0||(fly&&tv===4))continue;
       const cx=clamp(e.x,tx*TS,tx*TS+TS),cy=clamp(e.y,ty*TS,ty*TS+TS),dx=e.x-cx,dy=e.y-cy,d2=dx*dx+dy*dy;
       if(d2>=r*r)continue;hit=true;
       if(d2>1e-6){const d=Math.sqrt(d2);e.x+=dx/d*(r-d);e.y+=dy/d*(r-d)}

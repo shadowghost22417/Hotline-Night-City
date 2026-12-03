@@ -6,8 +6,11 @@ const ETYPES={
   ganger:{speed:52,chase:92,weapon:'pistol',r:5.5,react:.42},
   merc:{speed:48,chase:86,weapon:'smg',r:6,react:.45,armor:1},
   dog:{speed:72,chase:168,weapon:null,r:5,react:.18},
+  drone:{speed:66,chase:110,weapon:'pistol',r:4.5,react:.35,fly:true,builtin:true},   // flies over furniture, dies to anything
+  heavy:{speed:38,chase:64,weapon:'pistol',r:6.5,react:.5,shield:true},              // riot shield blocks everything from the front
+  netrunner:{speed:44,chase:72,weapon:null,r:5.5,react:.4,runner:true},              // keeps distance and hacks you
 };
-const KILL_PTS={bisect:700,decap:700,shot:400,shred:500,blunt:500,smash:800,exec:900,bite:400,door:800,fry:800,berserk:700};
+const KILL_PTS={blast:700,turret:600,bisect:700,decap:700,shot:400,shred:500,blunt:500,smash:800,exec:900,bite:400,door:800,fry:800,berserk:700};
 
 function newPlayer(x,y,weapon){
   return{x,y,r:5,a:-Math.PI/2,ma:-Math.PI/2,walk:0,moving:false,alive:true,weapon,cd:0,swingT:0,swingDir:1,
@@ -17,8 +20,8 @@ function spawnEnemy(type,x,y){
   const T=ETYPES[type];
   return{type,x,y,vx:0,vy:0,r:T.r,a:rnd(Math.PI*2),ma:0,state:'idle',react:0,cd:0,aimT:0,burst:0,windup:0,atkCd:0,swingT:0,swingDir:1,
     downT:0,downA:0,stun:0,armor:T.armor||0,weapon:T.weapon?newWeapon(T.weapon):null,path:null,pkey:'',repath:0,
-    wait:rnd(.5,2.5),patrol:type==='thug'||type==='dog',home:{x,y},lx:x,ly:y,sx:x,sy:y,lookT:rnd(1,3),ta:undefined,
-    walk:0,moving:false,dead:false,execd:false,_vx:0,_vy:0,recoil:0,fallT:0,getT:0,beat:0,blind:0,berserk:0}}
+    wait:rnd(.5,2.5),patrol:type==='thug'||type==='dog'||type==='drone',home:{x,y},lx:x,ly:y,sx:x,sy:y,lookT:rnd(1,3),ta:undefined,
+    walk:0,moving:false,dead:false,execd:false,_vx:0,_vy:0,fly:!!T.fly,builtin:!!T.builtin,hackCd:rnd(.7,1.3),recoil:0,fallT:0,getT:0,beat:0,blind:0,berserk:0}}
 
 // ---------- movement / collision ----------
 function pushDoors(e,isPlayer,speed){
@@ -27,7 +30,7 @@ function pushDoors(e,isPlayer,speed){
     let dx=e.x-cx,dy=e.y-cy,dist=Math.hypot(dx,dy);
     if(dist>=e.r+.5)continue;
     const px=e.x-d.hx,py=e.y-d.hy,perp=-Math.sin(d.a)*px+Math.cos(d.a)*py,side=perp>0?1:-1;
-    if(isPlayer){if(speed>20&&Math.abs(d.av)<7){if(Math.abs(d.av)<1){SFX.play('door');e.anim={k:'shove',t:.2,dur:.2}}d.av=-side*11;d.byP=.4}}
+    if(d.locked){}else if(isPlayer){if(speed>20&&Math.abs(d.av)<7){if(Math.abs(d.av)<1){SFX.play('door');e.anim={k:'shove',t:.2,dur:.2}}d.av=-side*11;d.byP=.4}}
     else if(Math.abs(d.av)<3)d.av=-side*3.2;
     if(dist<1e-4){dx=-Math.sin(d.a)*side;dy=Math.cos(d.a)*side;dist=1;e.x=cx;e.y=cy;}
     e.x=cx+dx/dist*(e.r+.5);e.y=cy+dy/dist*(e.r+.5);
@@ -35,7 +38,7 @@ function pushDoors(e,isPlayer,speed){
 }
 function moveEnt(e,dt,vx,vy,isPlayer){
   const sp=Math.hypot(vx,vy),dist=sp*dt,n=Math.max(1,Math.ceil(dist/3));
-  for(let i=0;i<n;i++){e.x+=vx*dt/n;e.y+=vy*dt/n;pushDoors(e,isPlayer,sp);collideTiles(G.L,e,e.r)}
+  for(let i=0;i<n;i++){e.x+=vx*dt/n;e.y+=vy*dt/n;pushDoors(e,isPlayer,sp);collideTiles(G.L,e,e.r,e.fly)}
 }
 function slide(e,dt){const f=Math.pow(.004,dt);e.vx*=f;e.vy*=f;moveEnt(e,dt,e.vx,e.vy,false)}
 
@@ -77,7 +80,7 @@ function footprints(p,d){
 function poseOf(p){
   if(!p.weapon){const u=unarmedDef();return u.pose}
   return WEAPONS[p.weapon.id].pose}
-function enemyPose(e){if(e.type==='dog')return'dog';return e.weapon?WEAPONS[e.weapon.id].pose:'fist'}
+function enemyPose(e){if(e.type==='dog')return'dog';if(e.type==='drone')return'drone';return e.weapon?WEAPONS[e.weapon.id].pose:'fist'}
 function findDowned(p){let best=null,bd=17;for(const e of G.enemies){if(e.dead||e.state!=='down')continue;const d=Math.hypot(e.x-p.x,e.y-p.y);if(d<bd){bd=d;best=e}}return best}
 function enemyInReach(p){for(const e of G.enemies){if(e.dead||e.state==='down')continue;const d=Math.hypot(e.x-p.x,e.y-p.y);
   if(d<28&&angDiff(p.a,Math.atan2(e.y-p.y,e.x-p.x))<.9)return true}return false}
@@ -232,6 +235,9 @@ function knockdown(e,ang){
   SFX.play('punch');GORE.blood(e.x,e.y,ang,.8,6,60)}
 function hitEnemy(e,kill,ang,o={}){
   if(e.dead)return;
+  if(e.type==='drone'){killEnemy(e,kill==='knock'?'blunt':kill,ang,o);return}
+  if(e.type==='heavy'&&e.state!=='down'&&kill!=='smash'&&angDiff(e.a,ang+Math.PI)<1.15){ // hit the shield
+    GORE.spark(e.x+Math.cos(e.a)*7,e.y+Math.sin(e.a)*7,10,PAL.yellow,130);SFX.play('clank');e.vx=Math.cos(ang)*50;e.vy=Math.sin(ang)*50;alertEnemy(e);return}
   if(kill==='knock'){
     if(e.type==='dog'){killEnemy(e,'blunt',ang,o);return}
     if(e.state==='down')return;
@@ -244,9 +250,10 @@ function hitEnemy(e,kill,ang,o={}){
 function killEnemy(e,kill,ang,o={}){
   if(e.dead)return;e.dead=true;e.state='dead';
   let k=kill;if(k==='slice')k=Math.random()<.5?'bisect':'decap';if(k==='knock')k='blunt';
-  corpseFX(e.x,e.y,k,ang,e.type);
-  if(e.weapon){G.thrown.push({x:e.x,y:e.y,vx:Math.cos(ang)*70+rnd(-20,20),vy:Math.sin(ang)*70+rnd(-20,20),w:e.weapon,a:rnd(6.28),va:10,t:.5,live:false});e.weapon=null}
-  addKill(e,o.door?'door':o.berserk?'berserk':k,o.berserk?{implant:true}:o);
+  corpseFX(e.x,e.y,e.type==='drone'?'wreck':k,ang,e.type);
+  if(G.intrusion&&G.intrusion.src===e)G.intrusion=null;
+  if(e.weapon&&!e.builtin){G.thrown.push({x:e.x,y:e.y,vx:Math.cos(ang)*70+rnd(-20,20),vy:Math.sin(ang)*70+rnd(-20,20),w:e.weapon,a:rnd(6.28),va:10,t:.5,live:false});e.weapon=null}
+  addKill(e,o.door?'door':o.kk||(o.berserk?'berserk':k),o.berserk?{implant:true}:o);
 }
 function canSee(e,p){
   if(e.blind>0)return false;
@@ -293,7 +300,10 @@ function updateEnemies(dt){
         e.path=null;const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy),ap=Math.atan2(dy,dx);
         const ranged=e.weapon&&WEAPONS[e.weapon.id].kind==='gun';
         e.a=turnTo(e.a,ap,9*dt);
-        if(ranged){
+        if(T.runner){ // hold distance, then upload an intrusion
+          const want=d<105?-1:d>170?1:0;vx=Math.cos(ap)*T.chase*want;vy=Math.sin(ap)*T.chase*want;
+          e.hackCd-=dt;if(e.hackCd<=0&&!G.intrusion&&!(G.offline>0)){G.intrusion={src:e,t:0,dur:2.2};SFX.play('alert')}
+        }else if(ranged){
           if(d>120){vx=Math.cos(ap)*T.chase*.6;vy=Math.sin(ap)*T.chase*.6}
           if(d<200){e.aimT-=dt;
             if(e.aimT<=0&&e.cd<=0&&angDiff(e.a,ap)<.25){
@@ -366,7 +376,7 @@ function updateBullets(dt){
       if(v===1){GORE.spark(px,py,5,'#ffd27a',80);b.dead=1;break}
       if(v===2)breakGlass(tx,ty,b.vx,b.vy);
       if(hitDoor(G.doors,px,py,b.x,b.y)){GORE.spark(px,py,4,'#ffd27a',60);b.dead=1;break}
-      if(b.owner==='p'||b.owner==='b'){for(const e of G.enemies){if(e.dead||e===b.src)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){hitEnemy(e,b.kill,ang,b.owner==='b'?{berserk:true}:{});b.dead=1;break}}}
+      if(b.owner==='p'||b.owner==='b'){for(const e of G.enemies){if(e.dead||e===b.src)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){hitEnemy(e,b.kill,ang,b.owner==='b'?{berserk:true,kk:b.kk}:{});b.dead=1;break}}}
       else if(p.alive&&Math.hypot(p.x-b.x,p.y-b.y)<p.r+1){const r=hurtPlayer('shot',ang);if(r!=='inv')b.dead=1}
     }
   }
@@ -459,6 +469,8 @@ function drawEntities(ctx){
   for(const e of G.enemies)if(!e.dead&&e.state==='down')drawDowned(ctx,e);
   for(const e of G.enemies){if(e.dead||e.state==='down')continue;
     const pose=enemyPose(e),W=e.weapon?WEAPONS[e.weapon.id]:null;
+    if(e.fly){ctx.fillStyle='rgba(0,0,0,.35)';pdisc(ctx,e.x+3,e.y+6,4);const bob=Math.round(Math.sin(G.t*9+e.home.x));e.y+=bob;
+      drawChar(ctx,e,e.type,pose,null,enemyAnim(e,pose,W));e.y-=bob;continue}
     drawChar(ctx,e,e.type,pose,e.weapon&&e.weapon.id,enemyAnim(e,pose,W));
     if(e.stun>0&&e.armor===0){ctx.fillStyle=PAL.yellow;ctx.fillRect(Math.round(e.x)-1,Math.round(e.y)-10,2,2)}}
   // chrono / dash afterimages: rainbow trail, additive glow
@@ -477,7 +489,7 @@ function drawEntities(ctx){
       const n=p.exec.n,w=n*3;for(let i=0;i<n;i++){ctx.fillStyle=i<p.exec.hits?PAL.red:'#3b2d5a';ctx.fillRect(Math.round(p.x-w/2+i*3),Math.round(p.y-13),2,2)}}}
   for(const b of G.bullets)pline(ctx,b.x-b.vx*.012,b.y-b.vy*.012,b.x,b.y,b.owner==='p'?'#fff7b0':'#ff9a5a');
 }
-function drawDoors(ctx){for(const d of G.doors)drawRot(ctx,doorSprite(d.len),d.hx,d.hy,d.a,0,1)}
+function drawDoors(ctx){for(const d of G.doors){const s=doorSprite(d.len);drawRot(ctx,d.locked>0?tint(s,Math.sin(G.t*10)>0?PAL.red:'#7a0a1a'):s,d.hx,d.hy,d.a,0,1)}}
 function drawGlass(ctx){
   const L=G.L;
   for(const gl of L.glass){if(L.grid[gl.i]!==2)continue;const x=gl.x*TS,y=gl.y*TS;

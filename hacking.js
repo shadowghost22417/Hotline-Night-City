@@ -6,10 +6,15 @@ function hackTargets(){
   const p=G.player,list=[];
   for(const e of G.enemies){if(e.dead)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);
     if(d<=SCAN_RANGE&&los(G.L,G.doors,p.x,p.y,e.x,e.y))list.push(e)}
+  for(const d of G.devices){if(d.dead||d.off&&d.dtype!=='turret')continue;
+    if(Math.hypot(d.x-p.x,d.y-p.y)<=SCAN_RANGE&&los(G.L,G.doors,p.x,p.y,d.x,d.y))list.push(d)}
   return list}
+function hackOptions(t){return t&&t.kind==='dev'?DEV_ACTIONS[t.dtype]:G.loadout.hacks}
 function hackUsable(id,t){
   if(!t||t.dead)return false;
-  if(id==='glitch')return!!t.weapon;
+  if(t.kind==='dev'){if(!DEV_ACTIONS[t.dtype].includes(id))return false;if(id==='friendly')return t.side!=='player'||t.off;return!t.off}
+  if(HACKS[id].dev)return false;
+  if(id==='glitch')return!!t.weapon&&!t.builtin;
   return true}
 
 function toggleScan(){
@@ -17,7 +22,7 @@ function toggleScan(){
   if(G.scan){endScan();return}
   if(!p.alive||p.exec||G.fade)return;
   if(!D){UI.msg('NO CYBERDECK INSTALLED',.8);SFX.play('deny');return}
-  if(!G.loadout.hacks.length){UI.msg('NO QUICKHACKS SLOTTED',.8);SFX.play('deny');return}
+  if(G.offline>0){UI.msg('DECK OFFLINE',.8);SFX.play('deny');return}
   G.scan={target:null,t:0};IN.L=null;IN.R=null;IN.updSticks();IN.held.atk=false;
   SFX.play('chrono');G.glitch=Math.max(G.glitch,.12);UI.hackBar();
 }
@@ -36,6 +41,13 @@ function updateHacking(dt){
   const p=G.player,D=deckDef();
   if(D){p.ramT=(p.ramT||0)+dt;if(p.ramT>=3){p.ramT=0;p.ram=Math.min(D.ram,p.ram+1)}}
   if(G.ping>0)G.ping-=dt;
+  if(G.offline>0){G.offline-=dt;if(G.offline<=0)UI.msg('SYSTEMS BACK ONLINE',.8)}
+  // enemy netrunner uploading into you
+  const I=G.intrusion;
+  if(I){const e=I.src;
+    if(e.dead||e.state==='down'||e.blind>0||e.stun>0||e.berserk>0||!p.alive||!los(G.L,G.doors,e.x,e.y,p.x,p.y)){G.intrusion=null;e.hackCd=3;if(p.alive)UI.msg('INTRUSION BLOCKED',.7)}
+    else{I.t+=dt*G.ts;if(I.t>=I.dur){G.intrusion=null;e.hackCd=7;G.offline=5;G.glitch=.6;G.flash=.25;G.flashCol='#05d9e8';SFX.play('chronoEnd');
+      if(G.chrono>0){G.chrono=0;SFX.chrono(false)}endScan();G.uploads=[];UI.msg('YOU GOT HACKED · IMPLANTS OFFLINE',1.6)}}}
   if(G.scan){
     const s=G.scan;s.t+=dt;
     if(!p.alive||p.exec){endScan();return}
@@ -44,7 +56,7 @@ function updateHacking(dt){
       for(const e of hackTargets()){const d=Math.hypot(e.x-w.x,e.y-w.y);if(d<bd){bd=d;best=e}}
       if(best!==s.target){s.target=best;SFX.play(best?'click':'empty');UI.hackBar()}}
     if(s.target&&(s.target.dead||!hackTargets().includes(s.target))){s.target=null;UI.hackBar()}
-    for(let i=0;i<4;i++)if(IN.take('qh'+i)&&G.loadout.hacks[i])startUpload(G.loadout.hacks[i]);
+    const opts=hackOptions(s.target);for(let i=0;i<4;i++)if(IN.take('qh'+i)&&s.target&&opts[i])startUpload(opts[i]);
   }
   for(const u of G.uploads){
     const t=u.tg;if(t.dead){u.done=1;continue}
@@ -57,6 +69,7 @@ function updateHacking(dt){
 }
 
 function applyHack(id,e){
+  if(e.kind==='dev'){applyDevHack(id,e);return}
   const a=e.a+Math.PI;
   switch(id){
     case 'short':
@@ -108,12 +121,17 @@ function drawHackWorld(c){
     if(G.ping>0&&Math.sin(G.t*10)>-.3){c.globalAlpha=.55;drawRot(c,tint(charSprite(e.type,enemyPose(e)),PAL.red),e.x,e.y,e.a,12,12);c.globalAlpha=1}}
   if(G.scan){const tg=hackTargets(),s=G.scan;
     for(const e of tg){const sel=e===s.target;drawBrackets(c,e.x,e.y,sel?10+(Math.sin(G.t*30)>0?1:0):9,sel?PAL.yellow:PAL.cyan);
-      if(sel){drawText(c,e.type.toUpperCase(),e.x,e.y-19,PAL.yellow,1)}}
+      if(sel){drawText(c,(e.dtype||e.type).toUpperCase(),e.x,e.y-19,PAL.yellow,1)}}
     // range ring
     c.globalAlpha=.5;c.drawImage(ringSprite(SCAN_RANGE,'rgba(5,217,232,.5)'),Math.round(p.x)-SCAN_RANGE-1,Math.round(p.y)-SCAN_RANGE-1);c.globalAlpha=1}
   for(const u of G.uploads){const t=u.tg,x=Math.round(t.x)-10,y=Math.round(t.y)-17,k=Math.min(1,u.t/u.dur);
     c.fillStyle='#000';c.fillRect(x-1,y-1,22,4);c.fillStyle='#0a3040';c.fillRect(x,y,20,2);c.fillStyle=u.lost>0?PAL.red:PAL.cyan;c.fillRect(x,y,Math.round(20*k),2);
     drawText(c,HACKS[u.id].name,t.x,y-8,u.lost>0?PAL.red:PAL.cyan,1)}
+  const I=G.intrusion;
+  if(I){const e=I.src,k=Math.min(1,I.t/I.dur),n=Math.floor(Math.hypot(p.x-e.x,p.y-e.y)/3);c.fillStyle=PAL.red;
+    for(let i=0;i<n;i++)if((i+Math.floor(G.t*30))%3===0)c.fillRect(Math.round(e.x+(p.x-e.x)*i/n),Math.round(e.y+(p.y-e.y)*i/n),1,1);
+    const x=Math.round(p.x)-10,y=Math.round(p.y)-17;c.fillStyle='#000';c.fillRect(x-1,y-1,22,4);c.fillStyle='#3a0010';c.fillRect(x,y,20,2);c.fillStyle=PAL.red;c.fillRect(x,y,Math.round(20*k),2);
+    if(Math.sin(G.t*14)>0)drawText(c,'INTRUSION',p.x,y-8,PAL.red,1)}
   for(const e of G.enemies){if(e.dead)continue;
     if(e.blind>0){c.fillStyle=Math.sin(G.t*20)>0?PAL.cyan:'#ffffff';for(let i=0;i<3;i++){const a=G.t*4+i*2.1;c.fillRect(Math.round(e.x+Math.cos(a)*5),Math.round(e.y-9+Math.sin(a)*2),1,1)}}
     if(e.berserk>0&&Math.sin(G.t*16)>0)drawText(c,'!',e.x,e.y-20,PAL.red,1)}
