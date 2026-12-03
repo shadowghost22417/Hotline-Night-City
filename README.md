@@ -22,8 +22,19 @@ Katana: one plunge. Pipe: two overhead swings. Loaded gun: one shot. Empty gun: 
 |---|---|
 | Mono-Katana | Melee, instant kill, cuts through groups (bisect/decapitate) |
 | Viper Smart Pistol | 12 rounds, light homing, loud |
+| Whisper Pistol | 10 rounds, silenced — only enemies right next to you hear it |
 | Breaker Shotgun | 6 shells, spread, shreds bodies, very loud |
-Enemies drop pipes, pistols and SMGs. Anything can be picked up or thrown.
+| Throwing Knives (pickup) | 3 silent throws, one-hit kill |
+| Frag / EMP Grenade (pickup) | 2 each, explode after 1 s. EMP kills drones, shuts down cameras/turrets, strips merc armor, stuns, blinds netrunners |
+Enemies drop pipes, pistols and SMGs. Anything can be picked up or thrown. Unarmed enemies run for guns lying around.
+
+## Stealth
+Melee on an enemy who hasn't spotted you, from behind, is a **silent kill** (+300, SILENT). Bare fists snap the neck.
+Whisper and knife kills on unaware enemies count too. Enemies who spot a body come to investigate; dogs bark and pull others in.
+
+## Body throwing (Hydraulic Fists only)
+Unarmed with Hydraulic Fists: GRAB picks up a knocked-down enemy or a corpse, THROW/ATTACK hurls it.
+Flying bodies knock enemies down, smash through glass and splatter on walls.
 
 ## Cyberware
 | Slot | Implant | Effect |
@@ -31,6 +42,7 @@ Enemies drop pipes, pistols and SMGs. Anything can be picked up or thrown.
 | Nervous | Chrono Core (4) | Active: world at 20 % speed for 3.5 s, you at full speed |
 | Nervous | Reflex Booster (2) | Active: invulnerable dash that knocks enemies down |
 | Arms | Scythe Arms (3) | Unarmed attacks slice; leap attack up to 90 px |
+| Arms | Monowire (3) | Long glowing filament whip, wide arc, cuts several enemies |
 | Arms | Hydraulic Fists (3) | Punches smash bodies into walls, door slams kill, one-hit executions |
 | Optics | Ghost Optics (2) | Sight cones, off-screen markers, stronger homing |
 | Skin | Dermal Plating (2) | Survive one lethal hit per floor |

@@ -3,7 +3,7 @@
 const cv=document.getElementById('view'),ctx=cv.getContext('2d');
 let W=352,H=264;
 const G={state:'title',t:0,ts:1,chrono:0,hitstop:0,shake:0,flash:0,flashCol:'#fff',glitch:0,
-  cam:{x:0,y:0,a:0},L:null,levelC:null,lightC:null,player:null,enemies:[],doors:[],bullets:[],thrown:[],pickups:[],popups:[],after:[],
+  cam:{x:0,y:0,a:0},L:null,levelC:null,lightC:null,player:null,enemies:[],doors:[],bullets:[],thrown:[],grenades:[],pickups:[],popups:[],after:[],
   score:0,combo:0,comboT:0,maxCombo:0,kills:0,killTypes:new Set(),implantKills:0,time:0,cleared:false,deadT:0,deadShown:false,
   loadout:{weapon:'katana',imp:{nervous:'chrono',arms:'scythe',optics:null,skin:'dermal',deck:'paraline'},hacks:['short','reboot','ping']},
   scan:null,uploads:[],ping:0};
@@ -33,12 +33,12 @@ function updateCamera(dt){
 // ---------- floors ----------
 // Every floor keeps its own state (blood, bodies, doors, pickups) while you are on another one, Hotline-style.
 // Dying restarts only the floor you are on, from the moment you entered it.
-const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','cleared','devices'];
+const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','grenades','cleared','devices'];
 function makeFloor(i){
   const L=buildLevel(MAPS[i]);GORE.init(L);
   return{L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
     enemies:L.spawns.map(s=>spawnEnemy(s.type,s.x,s.y)),pickups:L.items.map(it=>({x:it.x,y:it.y,w:newWeapon(it.id),a:rnd(6.28)})),
-    bullets:[],thrown:[],cleared:false,devices:makeDevices(L)}}
+    bullets:[],thrown:[],grenades:[],cleared:false,devices:makeDevices(L)}}
 function useFloor(i){G.fi=i;const F=G.floors[i];for(const k of FKEYS)G[k]=F[k];GORE.restore(F.gore)}
 function stashFloor(){const F=G.floors[G.fi];for(const k of FKEYS)F[k]=G[k];F.gore=GORE.snapshot()}
 function allCleared(){return G.floors.every(F=>F===G.floors[G.fi]?G.cleared:F.cleared)}
@@ -58,7 +58,7 @@ function newRun(){
 function restartFloor(){
   if(!G.floors||!G.ck)return newRun();
   const ck=G.ck;if(ck.keep)stashFloor();else G.floors[ck.fi]=makeFloor(ck.fi);
-  useFloor(ck.fi);G.bullets=[];G.thrown=[];
+  useFloor(ck.fi);G.bullets=[];G.thrown=[];G.grenades=[];
   const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.plates=ck.plates;p.energy=ck.energy;p.ram=ck.ram;
   Object.assign(G,{score:ck.score,kills:ck.kills,killTypes:new Set(ck.killTypes),implantKills:ck.implantKills,maxCombo:ck.maxCombo});
   resetFx();G.cam.x=p.x;G.cam.y=p.y;G.fade={t:.35,mid:true};UI.show(null);UI.hud(true);floorMsg();
@@ -67,7 +67,7 @@ function stairsActive(){return G.L.stairs&&(G.fi===0?G.cleared&&!G.floors[1].cle
 function goFloor(to){
   if(G.fade)return;SFX.play('door');
   G.fade={t:0,mid:false,fn:()=>{
-    const p=G.player;stashFloor();useFloor(to);G.bullets=[];G.thrown=[];
+    const p=G.player;dropCarry(p);stashFloor();useFloor(to);G.bullets=[];G.thrown=[];G.grenades=[];
     p.x=G.L.arrive.x;p.y=G.L.arrive.y;p.a=Math.atan2(p.y-G.L.stairs.y,p.x-G.L.stairs.x);p.exec=null;p.anim=null;p.dashT=0;
     p.plates=hasImp('dermal')?1:0;   // fresh plating each floor
     G.after=[];G.popups=[];G.uploads=[];G.scan=null;G.intrusion=null;G.stairLock=true;G.cam.x=p.x;G.cam.y=p.y;checkpoint();floorMsg()}};
@@ -80,7 +80,8 @@ function checkExits(p){
 }
 function addKill(e,kind,o={}){
   G.kills++;G.combo++;G.comboT=3.2;G.maxCombo=Math.max(G.maxCombo,G.combo);
-  const pts=(KILL_PTS[kind]||400)+(G.combo-1)*250;G.score+=pts;G.killTypes.add(kind);
+  const pts=(KILL_PTS[kind]||400)+(G.combo-1)*250+(o.silent?300:0);G.score+=pts;G.killTypes.add(kind);
+  if(o.silent)G.popups.push({x:e.x,y:e.y-16,text:'SILENT',t:1.1,col:PAL.cyan});
   if(o.implant||G.chrono>0)G.implantKills++;
   G.popups.push({x:e.x,y:e.y-8,text:'+'+pts,t:1.1,col:G.combo>1?PAL.yellow:'#ffffff'});
   G.player.energy=Math.min(100,G.player.energy+18);
@@ -114,7 +115,7 @@ function update(dt){
     const target=G.state==='dead'?.35:G.scan?.12:G.chrono>0?.2:1;G.ts+=(target-G.ts)*Math.min(1,dt*10);
     const wdt=dt*G.ts;
     updatePlayer(G.scan?dt*.35:dt);updateHacking(dt);
-    updateDoors(wdt);updateDevices(wdt);updateEnemies(wdt);updateBullets(wdt);updateThrown(wdt);GORE.update(wdt);
+    updateDoors(wdt);updateDevices(wdt);updateEnemies(wdt);updateBullets(wdt);updateThrown(wdt);updateGrenades(wdt);updateFlyingBodies(wdt);GORE.update(wdt);
     // rainbow trail: a ghost every 22 ms while time is dilated (or while dashing / leaping)
     const pl=G.player;G.afterAcc=(G.afterAcc||0)+dt;
     if(pl.alive&&(G.chrono>0||pl.dashT>0)&&G.afterAcc>.03){G.afterAcc=0;

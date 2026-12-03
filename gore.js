@@ -148,6 +148,8 @@ function corpseFX(x,y,k,ang,type){
       for(let i=0;i<5;i++)GORE.gib(x,y,rnd(6.28),rnd(60,170),'chip','drone');break}
     case 'blast':{const b=body(Math.random()<.5?'crushed':'upper',260);b.poolR=rnd(14,18);GORE.splat(x,y,ang,1.6);GORE.blood(x,y,ang,2,90,240);
       gibs(7,['meat','arm','leg','gut','bone','meat','head'],[120,260],2.6);break}
+    case 'stab':{const b=body('whole',50);b.poolR=rnd(9,13);GORE.splat(hx,hy,ang,.8);GORE.blood(hx,hy,ang,.9,30,150);break}
+    case 'snap':body('whole',15);GORE.blood(hx,hy,ang,.5,4,40);break;
     case 'bite':body('whole',40);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1.4,50,130);gibs(2,['meat','gut']);break;
     default:body('whole',60);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1,40,150);
   }

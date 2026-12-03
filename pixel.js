@@ -112,13 +112,14 @@ function charSprite(type,pose,fr=''){return spr('c'+type+pose+fr,()=>{
   if(C.trim){p.rect(10,6,3,1,C.trim);p.rect(10,17,3,1,C.trim)}
   if(type==='netrunner'){p.line(8,10,4,8,PAL.cyan);p.line(8,14,4,17,PAL.violet)}
   switch(pose){
-    case 'fist':case 'hfist':case 'blades':{
+    case 'fist':case 'hfist':case 'blades':case 'wire':{
       let T=[15,8],B=[15,16];
       if(fr==='L'){T=[20,11];B=[13,17]}else if(fr==='R'){T=[13,7];B=[20,13]}else if(fr==='G'){T=[19,9];B=[19,15]}else if(fr==='U'){T=[10,4];B=[10,20]}
       arm(12,7,T[0],T[1]);arm(12,17,B[0],B[1]);
       for(const[h,s]of[[T,-1],[B,1]]){const hx=h[0]+1,hy=h[1];
         if(pose==='hfist'){p.ell(hx+.5,hy,2.1,2.1,PAL.steel[2]);p.dot(hx+1,hy,PAL.cyan);p.line(h[0]-2,hy+s,h[0],hy+s,PAL.steel[1])}
         else hand(hx,hy);
+        if(pose==='wire'){p.dot(hx+1,hy,PAL.cyan);p.line(hx+1,hy,hx+3,hy+s*2,shade(PAL.cyan,-.2))}
         if(pose==='blades'){const fw=fr==='U'?-1:1;p.line(hx-1,hy+s,hx-1+8*fw,hy+3*s*(fr==='L'||fr==='R'?.3:1),PAL.pink);
           p.line(hx-1,hy,hx-1+7*fw,hy+s*(fr==='L'||fr==='R'?.3:1),shade(PAL.pink,.55))}}
       break}
@@ -211,7 +212,7 @@ function gibSprite(kind,type){return spr('g'+kind+type,()=>{
   return c})}
 
 // ---------- weapons (facing +x) ----------
-const WSPR={katana:{gx:2,gy:2},pipe:{gx:2,gy:1},pistol:{gx:1,gy:2},shotgun:{gx:4,gy:2},smg:{gx:3,gy:2}};
+const WSPR={katana:{gx:2,gy:2},pipe:{gx:2,gy:1},pistol:{gx:1,gy:2},shotgun:{gx:4,gy:2},smg:{gx:3,gy:2},whisper:{gx:1,gy:2},knives:{gx:1,gy:2},knife1:{gx:1,gy:1},frag:{gx:1,gy:1},emp:{gx:1,gy:1}};
 function weaponSprite(id){return spr('w'+id,()=>{let c,p;
   switch(id){
     case 'katana':c=mk(23,5);p=P(c);p.rect(0,1,4,3,'#1c1a1f');p.dot(1,2,'#3b3740');p.dot(3,2,'#3b3740');p.rect(4,0,1,5,'#5d5864');
@@ -219,6 +220,11 @@ function weaponSprite(id){return spr('w'+id,()=>{let c,p;
     case 'pipe':c=mk(17,3);p=P(c);p.rect(0,0,17,3,PAL.steel[3]);p.rect(0,0,17,1,PAL.steel[2]);p.rect(0,0,3,3,'#4a3a2a');p.rect(15,0,2,3,PAL.steel[2]);break;
     case 'pistol':c=mk(10,5);p=P(c);p.rect(0,1,9,3,'#23232e');p.rect(2,1,8,1,PAL.steel[2]);p.dot(9,2,'#111');p.rect(3,3,4,1,PAL.cyan);break;
     case 'shotgun':c=mk(18,5);p=P(c);p.rect(0,1,5,3,'#6a4028');p.rect(5,1,5,3,'#24242e');p.rect(10,1,8,2,PAL.steel[2]);p.rect(11,3,5,1,'#7b4a2f');p.dot(7,2,PAL.pink);break;
+    case 'whisper':c=mk(15,5);p=P(c);p.rect(0,1,8,3,'#23232e');p.rect(2,1,6,1,PAL.steel[2]);p.rect(8,1,7,3,'#3a3f4a');p.rect(8,1,7,1,'#555b68');p.dot(14,2,'#111');p.rect(3,3,3,1,PAL.violet);break;
+    case 'knife1':c=mk(8,3);p=P(c);p.rect(0,1,3,1,'#2a2228');p.line(3,1,7,1,PAL.steel[0]);p.dot(3,0,PAL.steel[2]);p.dot(3,2,PAL.steel[2]);break;
+    case 'knives':c=mk(9,5);p=P(c);for(let i=0;i<3;i++){p.rect(0,i*2,3,1,'#2a2228');p.line(3,i*2,8-i,i*2,PAL.steel[i?1:0])}break;
+    case 'frag':c=mk(6,6);p=P(c);p.ell(3,3,2.6,2.6,'#3c5a2a');p.rect(1,2,4,1,'#2a4020');p.rect(2,0,2,1,PAL.steel[2]);p.dot(4,0,PAL.yellow);break;
+    case 'emp':c=mk(6,6);p=P(c);p.ell(3,3,2.6,2.6,'#1d2a3c');p.rect(1,3,4,1,PAL.cyan);p.rect(2,0,2,1,PAL.steel[2]);p.dot(3,2,'#d8fbff');break;
     case 'smg':c=mk(14,6);p=P(c);p.rect(0,1,10,3,'#262b36');p.rect(5,4,2,2,'#1a1d24');p.rect(10,2,4,1,PAL.steel[2]);p.dot(3,2,PAL.red);p.rect(0,1,2,3,'#3a4050');break;
   }
   return c})}
@@ -242,6 +248,7 @@ function implantIcon(id){if(IMPLANTS[id]&&IMPLANTS[id].slot==='deck')return spr(
     case 'scythe':p.line(2,14,6,9,PAL.steel[2],2);p.line(6,9,9,4,PAL.pink,2);p.line(9,4,14,2,PAL.pink);p.line(7,8,12,3,'#ffb3cc');p.dot(14,2,'#fff');break;
     case 'hydraulic':p.ell(8,8,5,5,PAL.steel[2]);p.ell(8,8,3.5,3.5,PAL.steel[1]);p.rect(3,6,10,1,PAL.steel[3]);p.rect(3,9,10,1,PAL.steel[3]);
       p.rect(1,12,4,3,PAL.cyan);p.rect(11,12,4,3,PAL.cyan);break;
+    case 'monowire':p.rect(1,11,5,4,PAL.steel[2]);p.dot(5,12,PAL.cyan);for(let i=0;i<12;i++){const x=5+i,y=12-Math.round(Math.sin(i*.6)*4+i*.35);p.dot(x,y,i%3?PAL.cyan:'#d8fbff')}break;
     case 'ghost':p.ell(8,8,7,4,'#0b3a4a');p.ell(8,8,3.5,3.5,PAL.cyan);p.ell(8,8,1.5,1.5,'#000');p.dot(9,7,'#fff');p.line(0,8,1,8,PAL.cyan);p.line(14,8,15,8,PAL.cyan);break;
     case 'dermal':p.line(8,1,14,4,PAL.violet,2);p.line(14,4,14,11,PAL.violet,2);p.line(14,11,8,15,PAL.violet,2);p.line(8,15,2,11,PAL.violet,2);
       p.line(2,11,2,4,PAL.violet,2);p.line(2,4,8,1,PAL.violet,2);p.ell(8,8,3,3,shade(PAL.violet,-.4));p.dot(8,8,'#fff');break;

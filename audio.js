@@ -54,6 +54,11 @@ const SFX=(()=>{
     select:t=>{tone(t,660,.05,.12,'square');tone(t+.05,1320,.07,.1,'square')},
     deny:t=>tone(t,180,.18,.18,'square',120),
     alert:t=>tone(t,880,.08,.08,'square',1200),
+    whisper:t=>{noise(t,.09,1800,.8,.35,'lowpass');tone(t,220,.05,.12,'sine',90)},
+    snap:t=>{noise(t,.05,2500,3,.5);tone(t,240,.06,.3,'square',90)},
+    bark:t=>{tone(t,420,.09,.35,'sawtooth',260,null,2200);tone(t+.13,450,.09,.32,'sawtooth',280,null,2200)},
+    beep:t=>tone(t,1400+Math.random()*300,.025,.05,'square'),
+    ring:t=>{for(let i=0;i<6;i++)tone(t+i*.06,i%2?1300:1050,.05,.12,'square')},
   };
   function play(n){if(!ctx||muted||ctx.state!=='running')return;const f=S[n];if(f)try{f(ctx.currentTime)}catch(_){}}
 

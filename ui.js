@@ -77,7 +77,7 @@ const UI={
     this.set('score',G.score.toLocaleString('en-US'));
     const cb=G.combo>1?G.combo+'x COMBO':'';if(cb!==this._c.combo){this.set('combo',cb);if(cb){const c=$('combo');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
     const W=curDef(p);this.set('wName',W.name);
-    this.set('wAmmo',W.kind==='gun'?`${p.weapon.ammo} / ${W.ammo}`:p.weapon?'MELEE':'—');
+    this.set('wAmmo',W.kind==='gun'?`${p.weapon.ammo} / ${W.ammo}`:W.kind==='throw'?'x '+p.weapon.ammo:p.weapon?'MELEE':'—');
     const nid=G.loadout.imp.nervous;this.set('impName',nid?IMPLANTS[nid].name+(G.chrono>0?' ▶':''):'NO ACTIVE IMPLANT');
     const en=$('energy');en.style.width=Math.round(p.energy)+'%';en.classList.toggle('low',!!nid&&p.energy<IMPLANTS[nid].energy);
     const pas=[];const i=G.loadout.imp;if(i.arms)pas.push(IMPLANTS[i.arms].name);if(i.optics)pas.push(IMPLANTS[i.optics].name);if(i.skin)pas.push('PLATING '+(p.plates?'●':'○'));
@@ -88,8 +88,8 @@ const UI={
     if(D){this.set('ramName',D.name.replace(' DECK','')+' RAM');const k=D.ram+'|'+p.ram+'|'+(G.scan&&G.scan.target?1:0);
       if(this._c.ram!==k){this._c.ram=k;$('ram').innerHTML=Array.from({length:D.ram},(_,i)=>`<i class="${i<p.ram?'on':''}"></i>`).join('')}}
     $('tImplant').classList.toggle('off',!!nid&&p.energy<IMPLANTS[nid].energy);
-    const tapping=!!(p.exec&&p.exec.mode==='tap'&&p.exec.phase!=='end'),ex=!tapping&&p.alive&&!p.exec&&!!findDowned(p)&&!enemyInReach(p),ta=$('tAttack');
-    const lab=tapping?'TAP!':ex?'EXECUTE':'ATTACK';
+    const tapping=!!(p.exec&&p.exec.mode==='tap'&&p.exec.phase!=='end'),ex=!tapping&&p.alive&&!p.exec&&!p.carry&&!!findDowned(p)&&!enemyInReach(p),ta=$('tAttack');
+    const lab=tapping?'TAP!':p.carry?'THROW':ex?'EXECUTE':'ATTACK';
     if(this._c.tA!==lab){this._c.tA=lab;ta.textContent=lab;ta.classList.toggle('exec',ex);ta.classList.toggle('tap',tapping)}
     if(this._c.fl!==G.fi){this._c.fl=G.fi;this.set('floorTag','FLOOR '+(G.fi+1)+'/'+MAPS.length)}
     if(this.msgT>0){this.msgT-=dt;if(this.msgT<=0)$('msg').classList.remove('on')}

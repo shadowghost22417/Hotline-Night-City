@@ -4,6 +4,7 @@ const TS=16;
 // # wall  G glass  B street barrier  D door  . floor  , street  S start  X car/exit  U stairs up  V stairs down
 // furniture (blocks movement, not sight or bullets): % plant  C couch  J arcade cabinet  K desk  O table  = bar counter
 // hackable devices: Y wall camera  Z wall turret  Q terminal  A vending machine
+// items: h silenced pistol  n throwing knives  g frag grenade  m EMP grenade
 // enemies: T thug  P ganger (pistol)  M merc (smg)  H cyber-dog  F drone  E heavy (riot shield)  N netrunner      items: k katana  w pipe  s shotgun  p pistol  u smg
 const MAPS=[
   // floor 1 — lobby, bar and offices, street with the car below
@@ -23,7 +24,7 @@ const MAPS=[
   '######D######............#####D#########',
   '#%..........#..CCCC......#............%#',
   '#....P......D.....M......D......P......#',
-  '#...........#............#.............#',
+  '#..n........#............#...g.........#',
   '#.....s..O..#..O......O..#......T......#',
   '#CC.........#............#.....KKK.....#',
   '###################D####################',
@@ -35,7 +36,7 @@ const MAPS=[
   [
   '########################################',
   '#%..........#............#............%#',
-  '#..KK...T...#....OO......#...JJJJ......#',
+  '#..KK.h.T...#....OO......#...JJJJ......#',
   '#...........#....OO..P...G.............#',
   '#..KK.......D............G.......N.....#',
   '#.....u.....#...C....C...G.............#',
@@ -45,7 +46,7 @@ const MAPS=[
   '#.....%............H.............%....V#',
   '#.....................................V#',
   '#######D########GGGG#######D#####Z######',
-  '#.............#..........#.............#',
+  '#.............#..........#....m........#',
   '#..====....P..#....M.....#.....CCC.....#',
   '#.............D....O.....D......O....E.#',
   '#..O...T......#..........#.............#',
@@ -55,7 +56,7 @@ const MAPS=[
   '########################################',],
 ];
 const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog',F:'drone',E:'heavy',N:'netrunner'};
-const ITEM_CH={k:'katana',w:'pipe',s:'shotgun',p:'pistol',u:'smg'};
+const ITEM_CH={k:'katana',w:'pipe',s:'shotgun',p:'pistol',u:'smg',h:'whisper',n:'knives',g:'frag',m:'emp'};
 const FURN_CH='%CJKO=';
 
 function buildLevel(MAP){
