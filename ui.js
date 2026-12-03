@@ -66,7 +66,8 @@ const UI={
     const en=$('energy');en.style.width=Math.round(p.energy)+'%';en.classList.toggle('low',!!nid&&p.energy<IMPLANTS[nid].energy);
     const pas=[];const i=G.loadout.imp;if(i.arms)pas.push(IMPLANTS[i.arms].name);if(i.optics)pas.push(IMPLANTS[i.optics].name);if(i.skin)pas.push('PLATING '+(p.plates?'●':'○'));
     this.set('impPassive',pas.join(' · '));
-    $('tImplant').classList.toggle('off',!nid||p.energy<IMPLANTS[nid].energy);
+    $('tImplant').classList.toggle('hidden',!nid);
+    $('tImplant').classList.toggle('off',!!nid&&p.energy<IMPLANTS[nid].energy);
     const ex=p.alive&&!!findDowned(p)&&!enemyInReach(p);const ta=$('tAttack');
     if(ta.classList.contains('exec')!==ex){ta.classList.toggle('exec',ex);ta.textContent=ex?'EXECUTE':'ATTACK'}
     if(this.msgT>0){this.msgT-=dt;if(this.msgT<=0)$('msg').classList.remove('on')}
