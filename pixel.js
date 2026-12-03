@@ -47,7 +47,7 @@ function drawRot(ctx,img,x,y,a,cx,cy){ctx.save();ctx.translate(Math.round(x),Mat
 
 // ---------- characters (top-down, facing +x, 24x24, centre 12,12) ----------
 const CHAR={
-  player:{body:'#ff2a6d',bodyD:'#9c0f3f',head:'#15121c',skin:'#e9b896',visor:'#05d9e8',pants:'#1b1430',trim:'#05d9e8'},
+  player:{body:'#4a4650',bodyD:'#2a272f',head:'#16141a',skin:'#e0b08f',visor:'#8d96a3',pants:'#1c1b21'},
   thug:{body:'#e9e4ef',bodyD:'#9d97a8',head:'#2b1b12',skin:'#a8714b',pants:'#2c2c38'},
   ganger:{body:'#ffd23f',bodyD:'#a8821a',head:'#3a1d2f',hair:'#ff3cac',skin:'#d39a77',pants:'#2a1d3a'},
   merc:{body:'#5d6b80',bodyD:'#363f4e',head:'#2a313c',skin:'#b98763',visor:'#ff2340',pants:'#161a22',trim:'#ff2340'},
@@ -80,7 +80,7 @@ function charSprite(type,pose){return spr('c'+type+pose,()=>{
   }
   if(type==='thug'){p.ell(12,12,3.3,3.3,C.skin);p.ell(11.3,12,2.5,3,shade(C.skin,-.25))}
   else p.ell(12,12,3.3,3.3,C.head);
-  if(type==='player'){p.rect(14,10,2,4,PAL.cyan);p.dot(15,11,'#fff')}
+  if(type==='player'){p.rect(14,10,2,4,C.visor);p.dot(15,11,'#c8cdd4')}
   if(type==='merc'){p.rect(14,10,2,4,PAL.red)}
   if(type==='ganger'){p.line(9,12,15,12,C.hair,2)}
   return c})}
@@ -160,8 +160,8 @@ function gibSprite(kind,type){return spr('g'+kind+type,()=>{
 const WSPR={katana:{gx:2,gy:2},pipe:{gx:2,gy:1},pistol:{gx:1,gy:2},shotgun:{gx:4,gy:2},smg:{gx:3,gy:2}};
 function weaponSprite(id){return spr('w'+id,()=>{let c,p;
   switch(id){
-    case 'katana':c=mk(23,5);p=P(c);p.rect(0,1,4,3,'#2a1838');p.dot(1,2,PAL.violet);p.dot(3,2,PAL.violet);p.rect(4,0,1,5,PAL.yellow);
-      p.line(5,2,21,2,PAL.steel[1]);p.line(5,3,20,3,PAL.cyan);p.dot(22,2,PAL.steel[0]);break;
+    case 'katana':c=mk(23,5);p=P(c);p.rect(0,1,4,3,'#1c1a1f');p.dot(1,2,'#3b3740');p.dot(3,2,'#3b3740');p.rect(4,0,1,5,'#5d5864');
+      p.line(5,2,21,2,PAL.steel[1]);p.line(5,3,20,3,PAL.steel[2]);p.dot(22,2,PAL.steel[0]);break;
     case 'pipe':c=mk(17,3);p=P(c);p.rect(0,0,17,3,PAL.steel[3]);p.rect(0,0,17,1,PAL.steel[2]);p.rect(0,0,3,3,'#4a3a2a');p.rect(15,0,2,3,PAL.steel[2]);break;
     case 'pistol':c=mk(10,5);p=P(c);p.rect(0,1,9,3,'#23232e');p.rect(2,1,8,1,PAL.steel[2]);p.dot(9,2,'#111');p.rect(3,3,4,1,PAL.cyan);break;
     case 'shotgun':c=mk(18,5);p=P(c);p.rect(0,1,5,3,'#6a4028');p.rect(5,1,5,3,'#24242e');p.rect(10,1,8,2,PAL.steel[2]);p.rect(11,3,5,1,'#7b4a2f');p.dot(7,2,PAL.pink);break;

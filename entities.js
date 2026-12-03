@@ -375,12 +375,6 @@ function drawEntities(ctx){
     if(p.inv>0&&p.plates===0&&p.dashT<=0&&Math.sin(G.t*40)>0)ctx.globalAlpha=.5;
     drawChar(ctx,p,'player',poseOf(p),p.weapon&&p.weapon.id,p.swingT,p.swingDir,0,W.kind==='melee'?W.range:0,W.arc||1.4);
     ctx.globalAlpha=1;
-    if(G.chrono>0){ // chrono: the body itself shimmers through the rainbow
-      const h=G.t*40,img=charSprite('player',poseOf(p));
-      ctx.globalAlpha=.75;drawRot(ctx,tint(img,rainbow(h)),p.x,p.y,p.a,12,12);
-      ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;
-      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])drawRot(ctx,tint(img,rainbow(h+6)),p.x+dx,p.y+dy,p.a,12,12);
-      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
     if(p.plates>0){ctx.strokeStyle='rgba(177,74,237,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(p.x),Math.round(p.y),8,0,7);ctx.stroke()}}
   ctx.lineWidth=1;
   for(const b of G.bullets){ctx.strokeStyle=b.owner==='p'?'#fff7b0':'#ff9a5a';ctx.beginPath();ctx.moveTo(b.x-b.vx*.012,b.y-b.vy*.012);ctx.lineTo(b.x,b.y);ctx.stroke()}
