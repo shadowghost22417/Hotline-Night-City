@@ -9,6 +9,8 @@ const BLOODS=['#5c000e','#7a0014','#8f0a1a','#a8101f','#6b0011'];
 function hex2rgb(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
 function rgb2hex(r,g,b){const c=v=>Math.max(0,Math.min(255,Math.round(v)));return'#'+((1<<24)|(c(r)<<16)|(c(g)<<8)|c(b)).toString(16).slice(1)}
 function shade(h,f){const[r,g,b]=hex2rgb(h),t=f<0?0:255,a=Math.abs(f);return rgb2hex(r+(t-r)*a,g+(t-g)*a,b+(t-b)*a)}
+// rainbow colour for the chrono trail, quantised to 24 hues so tinted sprites stay cached
+function rainbow(t){const h=(Math.floor(t)%24)/24,f=n=>{const k=(n+h*12)%12;return 255*(.5-.5*Math.max(-1,Math.min(k-3,9-k,1)))};return rgb2hex(f(0),f(8),f(4))}
 function rnd(a=1,b){return b===undefined?Math.random()*a:a+Math.random()*(b-a)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function clamp(v,a,b){return v<a?a:v>b?b:v}
@@ -84,33 +86,57 @@ function charSprite(type,pose){return spr('c'+type+pose,()=>{
   return c})}
 const HOLD={melee:{x:5,y:4},gun:{x:5,y:0},long:{x:3,y:0}};
 
-// ---------- corpses (32x24, centre 16,12, head towards +x) ----------
-function corpseSprite(type,variant){return spr('k'+type+variant,()=>{
-  const c=mk(32,24),p=P(c),C=CHAR[type],B=PAL.blood;
+// ---------- corpses (40x28, centre 20,14, lying on the back, head towards +x) ----------
+// variant: whole | headless | crushed | upper | lower     pose: 0/1 = dead sprawl, 2 = knocked down (alive)
+const GUTS='#c45a6c',GUTS_D='#7e2638',BRAIN='#e89aa8',BONE='#efe4d2';
+function corpseSprite(type,variant,pose=0){return spr('k'+type+variant+pose,()=>{
+  const c=mk(40,28),p=P(c),C=CHAR[type],B=PAL.blood;
+  const ragged=(x,dir)=>{for(let y=6;y<=22;y++){p.dot(x+((y*7)%3)*dir,y,B[(y%3)+2]);if(y%4===0)p.dot(x+3*dir,y,GUTS)}
+    p.line(x+dir,12,x+5*dir,10,GUTS,2);p.line(x+5*dir,10,x+7*dir,13,GUTS_D);p.dot(x+2*dir,16,BONE)};
   if(type==='dog'){
-    p.line(9,15,7,20,C.bodyD,2);p.line(13,15,12,21,C.bodyD,2);p.line(17,15,18,21,C.bodyD,2);p.line(20,14,23,19,C.bodyD,2);
-    p.line(6,12,2,13,C.bodyD,2);p.ell(14,12,8,4.5,C.bodyD);p.ell(14,11,7,3.5,C.body);
-    if(variant==='headless'){p.ell(22,11,2,2.5,B[3])}
-    else if(variant==='crushed'){p.ell(25,11,4,3.4,B[2]);p.dot(24,10,B[4]);p.dot(26,12,'#ddd')}
-    else{p.ell(24,11,3.4,3,C.head);p.rect(26,12,2,2,'#c33');p.dot(24,10,PAL.yellow)}
-    if(variant==='upper'){p.g.clearRect(0,0,14,24);for(let y=7;y<=16;y++)p.dot(14+(y%2),y,B[y%3+2])}
-    if(variant==='lower'){p.g.clearRect(15,0,17,24);for(let y=7;y<=16;y++)p.dot(14-(y%2),y,B[y%3+2])}
+    p.line(13,17,10,23,C.bodyD,2);p.line(17,17,16,24,C.bodyD,2);p.line(21,17,22,24,C.bodyD,2);p.line(24,16,28,21,C.bodyD,2);
+    p.line(9,14,4,16,C.bodyD,2);p.ell(18,14,8,4.8,C.bodyD);p.ell(18,13,7,3.7,C.body);p.rect(15,11,6,1,PAL.steel[3]);
+    if(variant==='headless'){p.ell(26,13,2,2.6,B[3]);p.dot(26,13,BONE)}
+    else if(variant==='crushed'){p.ell(29,13,4.4,3.8,B[2]);p.ell(29.5,13,2.6,2.2,B[3]);p.dot(28,12,BRAIN);p.dot(31,14,BONE)}
+    else{p.ell(28,13,3.6,3.1,C.head);p.rect(31,13,3,2,'#2a1a12');p.rect(30,15,2,1,'#c33');p.dot(28,11,PAL.yellow)}
+    if(variant==='upper'){p.g.clearRect(0,0,18,28);ragged(18,1)}
+    if(variant==='lower'){p.g.clearRect(19,0,21,28);ragged(18,-1)}
     return c}
-  p.line(4,8,12,10,C.pants,2);p.line(4,16,12,14,C.pants,2);p.rect(2,7,2,3,'#111');p.rect(2,15,2,3,'#111');
-  p.line(17,8,20,3,C.bodyD,2);p.line(17,16,21,21,C.bodyD,2);p.ell(20.5,2.5,1.4,1.4,C.skin);p.ell(21.5,21.5,1.4,1.4,C.skin);
-  p.ell(16,12,5,5.4,C.bodyD);p.ell(16.4,12,4.3,4.7,C.body);
-  if(C.trim)p.rect(18,8,1,8,C.trim);
-  const hx=24,hy=12;
-  if(variant==='whole'||variant==='upper'||variant==='lower'){
-    p.ell(hx,hy,3.3,3.3,type==='thug'?C.skin:C.head);
-    if(C.visor)p.rect(26,10,1,4,C.visor);
-    if(type==='ganger')p.line(21,12,27,12,C.hair,2);
+  const skin=C.skin,hair=C.hair||(type==='thug'?shade(skin,-.35):C.head),sleeve=C.bodyD,shoe='#120e16',pants=C.pants;
+  const limb=(pts,col,w)=>{for(let i=0;i<pts.length-1;i++)p.line(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],col,w)};
+  // legs
+  const L=pose===1?[[[16,11],[9,10],[3,11]],[[16,17],[11,23],[5,20]]]:pose===2?[[[16,11],[10,12],[4,10]],[[16,17],[10,16],[4,18]]]:[[[16,11],[9,8],[3,6]],[[16,17],[9,20],[3,22]]];
+  for(const leg of L){limb(leg,shade(pants,-.25),3);limb(leg,pants,2);const f=leg[2];p.ell(f[0]-.5,f[1],1.9,1.6,shoe)}
+  p.ell(15,14,2.8,4.6,pants);p.rect(14,9,2,10,'#1a1420');p.dot(14,14,PAL.steel[2]);
+  // arms
+  const A=pose===1?[[[25,9],[28,4],[33,2]],[[25,19],[21,24],[16,25]]]:pose===2?[[[25,9],[29,7],[33,10]],[[25,19],[29,21],[33,18]]]:[[[25,9],[23,4],[18,2]],[[25,19],[28,24],[33,26]]];
+  for(const arm of A){p.line(arm[0][0],arm[0][1],arm[1][0],arm[1][1],sleeve,3);p.line(arm[1][0],arm[1][1],arm[2][0],arm[2][1],skin,2);
+    p.ell(arm[2][0],arm[2][1],1.7,1.7,skin);p.dot(arm[2][0],arm[2][1],shade(skin,-.2))}
+  // torso
+  p.ell(20.5,14,6.2,6.4,C.bodyD);p.ell(21,14,5.4,5.6,C.body);
+  p.line(19,10,19,18,shade(C.body,-.15));p.line(23,9,23,19,shade(C.body,.18));
+  if(C.trim){p.rect(24,9,1,10,C.trim)}
+  if(type==='thug'){p.rect(23,11,3,6,skin)} // tank top neckline
+  p.rect(26,12,2,4,skin);
+  // head (face up)
+  const hx=31,hy=14;
+  if(variant!=='headless'&&variant!=='crushed'&&variant!=='lower'){
+    p.ell(hx+.6,hy,4.5,4.5,hair);
+    if(C.visor){p.ell(hx-.2,hy,3.6,3.7,C.head);p.rect(hx,hy-3,1,7,C.visor);p.dot(hx,hy-2,'#fff')}
+    else{p.ell(hx-.4,hy,3.5,3.6,skin);
+      if(pose===2){p.dot(hx,hy-2,'#fff');p.dot(hx,hy+1,'#fff');p.dot(hx+1,hy-2,'#111');p.dot(hx+1,hy+1,'#111')}
+      else{p.dot(hx,hy-2,'#2a0a0a');p.dot(hx,hy+1,'#2a0a0a');p.dot(hx-1,hy-1,'#3a0d10');p.dot(hx-1,hy+2,'#3a0d10')}
+      p.dot(hx-1.5,hy-.5,shade(skin,-.3));p.line(hx-3,hy-1,hx-3,hy+1,'#7a1820')}
+    if(type==='ganger'){p.line(hx+2,hy-.5,hx+5,hy-.5,C.hair,2)}
+    if(pose!==2&&variant==='whole'){p.dot(hx-3,hy+2,B[3]);p.dot(hx-4,hy+2,B[2])}
   }
-  if(variant==='headless'){p.ell(21.5,12,1.9,2.3,B[3]);p.dot(21,12,'#e8d0d0');p.dot(22,11,B[4])}
-  if(variant==='crushed'){p.ell(hx,hy,4.3,3.9,B[2]);p.ell(hx+.5,hy,2.7,2.4,B[3]);p.dot(hx-1,hy-1,'#ddd');p.dot(hx+2,hy+1,'#ddd');
-    p.dot(hx+3,hy-3,B[4]);p.dot(hx-2,hy+3,B[1]);if(C.visor)p.dot(hx+1,hy-2,C.visor)}
-  if(variant==='upper'){p.g.clearRect(0,0,13,24);for(let y=6;y<=18;y++)p.dot(13+(y%2),y,B[y%3+2])}
-  if(variant==='lower'){p.g.clearRect(14,0,18,24);for(let y=6;y<=18;y++)p.dot(13-(y%2),y,B[y%3+2])}
+  if(variant==='headless'){p.ell(27.5,14,2.3,2.9,B[2]);p.ell(27.8,14,1.4,1.8,B[4]);p.dot(27,14,BONE);p.dot(28,13,BONE)}
+  if(variant==='crushed'){
+    p.ell(hx+1,hy,5.4,5.2,B[1]);p.ell(hx+.5,hy,4.2,4,B[2]);p.ell(hx+1,hy-1,2.4,2.2,B[3]);
+    for(const[dx,dy,col]of[[-1,-3,BONE],[2,2,BONE],[3,-2,BRAIN],[0,1,BRAIN],[1,0,BRAIN],[-2,3,hair],[4,3,hair],[3,-4,B[4]],[-3,-1,B[4]]])p.dot(hx+dx,hy+dy,col);
+    if(C.visor){p.dot(hx-2,hy-2,C.visor);p.dot(hx+3,hy+3,C.visor)}}
+  if(variant==='upper'){p.g.clearRect(0,0,17,28);ragged(17,1)}
+  if(variant==='lower'){p.g.clearRect(18,0,22,28);ragged(18,-1)}
   return c})}
 
 // ---------- gibs ----------
@@ -121,6 +147,8 @@ function gibSprite(kind,type){return spr('g'+kind+type,()=>{
       if(C.visor)p.rect(6,3,1,3,C.visor);if(C.hair)p.line(2,4,7,4,C.hair);if(type==='dog'){p.rect(6,4,2,2,'#c33')}break;
     case 'arm':c=mk(9,4);p=P(c);p.line(0,2,6,2,C.bodyD,2);p.ell(7,2,1.4,1.4,C.skin||C.body);p.rect(0,1,1,2,B[3]);break;
     case 'leg':c=mk(10,4);p=P(c);p.line(0,2,8,2,C.pants||'#222',2);p.rect(8,1,2,3,'#111');p.rect(0,1,1,2,B[3]);break;
+    case 'gut':c=mk(11,6);p=P(c);p.line(0,3,3,1,GUTS,2);p.line(3,1,6,4,GUTS,2);p.line(6,4,10,2,GUTS,2);p.dot(3,2,GUTS_D);p.dot(7,3,GUTS_D);p.dot(0,3,PAL.blood[3]);break;
+    case 'brain':c=mk(5,4);p=P(c);p.ell(2.5,2,2.2,1.8,BRAIN);p.dot(2,1,shade(BRAIN,-.25));p.dot(1,3,PAL.blood[3]);break;
     case 'meat':c=mk(5,5);p=P(c);p.ell(2.5,2.5,2.2,1.9,B[2]);p.dot(2,2,B[4]);p.dot(3,3,B[1]);break;
     case 'bone':c=mk(6,3);p=P(c);p.rect(1,1,4,1,'#e8e0d0');p.dot(0,0,'#e8e0d0');p.dot(0,2,'#e8e0d0');p.dot(5,0,'#e8e0d0');p.dot(5,2,'#e8e0d0');break;
     case 'chip':c=mk(5,4);p=P(c);p.rect(0,0,5,4,PAL.steel[3]);p.dot(2,1,PAL.cyan);p.dot(1,2,PAL.pink);break;

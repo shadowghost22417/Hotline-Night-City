@@ -77,8 +77,12 @@ function update(dt){
     const wdt=dt*G.ts;
     updatePlayer(dt);
     updateDoors(wdt);updateEnemies(wdt);updateBullets(wdt);updateThrown(wdt);GORE.update(wdt);
-    if(G.chrono>0&&G.player.alive&&G.player.moving&&Math.random()<dt*28)
-      G.after.push({x:G.player.x,y:G.player.y,a:G.player.a,pose:poseOf(G.player),t:.3,col:pick([PAL.cyan,PAL.pink,PAL.lime,PAL.violet])});
+    // rainbow trail: a ghost every 22 ms while time is dilated (or while dashing / leaping)
+    const pl=G.player;G.afterAcc=(G.afterAcc||0)+dt;
+    if(pl.alive&&(G.chrono>0||pl.dashT>0)&&G.afterAcc>.03){G.afterAcc=0;
+      const last=G.after[G.after.length-1];
+      if(!last||Math.hypot(last.x-pl.x,last.y-pl.y)>.8||Math.abs(last.a-pl.a)>.15||pl.swingT>0){G.rainbowH=((G.rainbowH||0)+1)%24;
+        G.after.push({x:pl.x,y:pl.y,a:pl.a,pose:poseOf(pl),t:.55,life:.55,col:rainbow(G.rainbowH)})}}
     for(const a of G.after)a.t-=dt;G.after=G.after.filter(a=>a.t>0);
     for(const q of G.popups){q.t-=dt;q.y-=dt*14}G.popups=G.popups.filter(q=>q.t>0);
     if(G.combo>0){G.comboT-=wdt;if(G.comboT<=0)G.combo=0}

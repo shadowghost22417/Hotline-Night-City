@@ -56,7 +56,6 @@ function updatePlayer(dt){
   let vx,vy;
   if(p.dashT>0){
     p.dashT-=dt;vx=p.dvx;vy=p.dvy;if(!p.leapHit)dashHits(p);
-    if(G.chrono>0||p.leapHit)G.after.push({x:p.x,y:p.y,a:p.a,pose:poseOf(p),t:.3,col:pick([PAL.cyan,PAL.pink,PAL.lime])});
     if(p.dashT<=0&&p.leapHit){p.leapHit=false;p.cd=0;meleeSwing(p,curDef(p))}
   }else{vx=mv.x*PSPEED;vy=mv.y*PSPEED}
   const ox=p.x,oy=p.y;moveEnt(p,dt,vx,vy,true);
@@ -146,8 +145,8 @@ function updateExec(p,dt){
   p.swingT=x.t>.05?0:.12;
   if(x.t>0)return;
   x.hits--;
-  const hx=e.x+Math.cos(e.downA)*8,hy=e.y+Math.sin(e.downA)*8;
-  GORE.blood(hx,hy,rnd(6.28),6.28,16,100);G.shake+=3.5;G.hitstop=Math.max(G.hitstop,.05);
+  const hx=e.x+Math.cos(e.downA)*11,hy=e.y+Math.sin(e.downA)*11;
+  GORE.blood(hx,hy,rnd(6.28),6.28,26,110);GORE.splat(hx,hy,rnd(6.28),.7);G.shake+=3.5;G.hitstop=Math.max(G.hitstop,.05);
   if(x.gun){SFX.play(p.weapon.id==='shotgun'?'shotgun':'pistol');p.weapon.ammo--;makeNoise(p.x,p.y,x.W.noise);GORE.flash(hx,hy,16,'rgba(255,230,140,.9)')}
   else SFX.play('crunch');
   if(x.hits<=0){p.exec=null;p.cd=.2;killEnemy(e,x.W.kill==='slice'?'decap':'exec',e.downA,{implant:!!x.W.implant})}
@@ -359,13 +358,18 @@ function drawEntities(ctx){
   for(const k of G.pickups){const s=weaponSprite(k.w.id);drawRot(ctx,s,k.x,k.y,k.a,s.width/2,s.height/2);
     ctx.globalAlpha=.25+.25*Math.sin(G.t*6);drawRot(ctx,tint(s,'#ffffff'),k.x,k.y,k.a,s.width/2,s.height/2);ctx.globalAlpha=1}
   for(const t of G.thrown){const s=weaponSprite(t.w.id);drawRot(ctx,s,t.x,t.y,t.a,s.width/2,s.height/2)}
-  for(const e of G.enemies){if(e.dead||e.state!=='down')continue;drawRot(ctx,corpseSprite(e.type,'whole'),e.x,e.y,e.downA,16,12);
-    if(!e.execd&&Math.sin(G.t*10)>0){ctx.fillStyle=PAL.yellow;ctx.fillRect(Math.round(e.x+Math.cos(e.downA)*8)-1,Math.round(e.y+Math.sin(e.downA)*8)-6,2,2)}}
+  for(const e of G.enemies){if(e.dead||e.state!=='down')continue;const wob=e.execd?0:Math.sin(G.t*9+e.home.x)*.06;drawRot(ctx,corpseSprite(e.type,'whole',2),e.x,e.y,e.downA+wob,20,14);
+    if(!e.execd){const hx=e.x+Math.cos(e.downA)*11,hy=e.y+Math.sin(e.downA)*11;ctx.fillStyle=PAL.yellow;
+      for(let i=0;i<3;i++){const a=G.t*5+i*2.1;ctx.fillRect(Math.round(hx+Math.cos(a)*6),Math.round(hy+Math.sin(a)*3)-2,1,1)}}}
   for(const e of G.enemies){if(e.dead||e.state==='down')continue;
     const pose=enemyPose(e),W=e.weapon?WEAPONS[e.weapon.id]:null;
     drawChar(ctx,e,e.type,pose,e.weapon&&e.weapon.id,e.swingT,e.swingDir,e.windup,W&&W.kind==='melee'?W.range:16,W?W.arc||1.4:1.4);
     if(e.stun>0&&e.armor===0){ctx.fillStyle=PAL.yellow;ctx.fillRect(Math.round(e.x)-1,Math.round(e.y)-10,2,2)}}
-  for(const a of G.after){ctx.globalAlpha=Math.max(0,a.t/.3)*.6;const img=tint(charSprite('player',a.pose),a.col);drawRot(ctx,img,a.x,a.y,a.a,12,12)}
+  // chrono / dash afterimages: rainbow trail, additive glow
+  ctx.globalCompositeOperation='lighter';
+  for(const a of G.after){const k=Math.max(0,a.t/a.life);ctx.globalAlpha=k*.75;const img=tint(charSprite('player',a.pose),a.col);drawRot(ctx,img,a.x,a.y,a.a,12,12)}
+  ctx.globalCompositeOperation='source-over';
+  for(const a of G.after){const k=Math.max(0,a.t/a.life);if(k<.6)continue;ctx.globalAlpha=(k-.6)*.9;drawRot(ctx,tint(charSprite('player',a.pose),a.col),a.x,a.y,a.a,12,12)}
   ctx.globalAlpha=1;
   if(p.alive){const W=curDef(p);
     if(p.inv>0&&p.plates===0&&p.dashT<=0&&Math.sin(G.t*40)>0)ctx.globalAlpha=.5;

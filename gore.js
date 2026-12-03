@@ -12,11 +12,11 @@ const GORE={
   dot(x,y,s,col,mark=true){this.g.fillStyle=col;this.g.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s);if(mark)this.mark(x,y,s/2)},
   blob(x,y,r,col){const g=this.g;g.fillStyle=col;g.beginPath();g.arc(Math.round(x),Math.round(y),r,0,7);g.fill();this.mark(x,y,r*.8)},
   blood(x,y,ang,spread,n,speed){
-    for(let i=0;i<n;i++){if(this.parts.length>1200)break;const a=ang+(Math.random()-.5)*spread,s=speed*(.25+Math.random()*.9);
+    for(let i=0;i<n;i++){if(this.parts.length>1800)break;const a=ang+(Math.random()-.5)*spread,s=speed*(.25+Math.random()*.9);
       this.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.1+Math.random()*.4,s:Math.random()<.28?2:1,col:pick(BLOODS)})}},
   glass(x,y,vx,vy){const a=Math.atan2(vy,vx);for(let i=0;i<16;i++){const b=a+rnd(-.9,.9),s=rnd(30,150);
     this.parts.push({x:x+rnd(-6,6),y:y+rnd(-6,6),vx:Math.cos(b)*s,vy:Math.sin(b)*s,life:rnd(.1,.35),s:1,col:pick(['#bff6ff','#7fe9f5','#e8ffff']),glass:1})}},
-  wallSplat(x,y){for(let i=0;i<9;i++)this.blob(x+rnd(-7,7),y+rnd(-7,7),rnd(1,3.2),pick(BLOODS));
+  wallSplat(x,y){this.splat(x,y,rnd(6.28),1.3);for(let i=0;i<9;i++)this.blob(x+rnd(-7,7),y+rnd(-7,7),rnd(1,3.2),pick(BLOODS));
     for(let i=0;i<5;i++){const dx=x+rnd(-6,6),dy=y+rnd(-5,5),l=rnd(3,8);this.g.fillStyle=BLOODS[1];this.g.fillRect(Math.round(dx),Math.round(dy),1,Math.round(l))}},
   spark(x,y,n,col,speed=120){for(let i=0;i<n;i++){const a=rnd(Math.PI*2),s=speed*rnd(.3,1);this.sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.08,.3),col})}},
   flash(x,y,r,col){this.flashes.push({x,y,r,col,t:.06})},
@@ -24,7 +24,23 @@ const GORE={
     this.gibs.push({x,y,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,a:rnd(6.28),va:rnd(-22,22),img:gibSprite(kind,type),t:0,bleed:kind!=='bone'&&kind!=='chip'})},
   body(x,y,vx,vy,a,img,smash){const b={x,y,vx,vy,a,img,smash,t:0,pooled:false};this.bodies.push(b);return b},
   fountain(b,dur,local=5.5,dir=0){this.emit.push({b,t:dur,acc:0,local,dir})},
-  pool(x,y,r){this.pools.push({x,y,r:1,max:r})},
+  pool(x,y,r){const lobes=[];for(let i=0;i<4;i++){const a=rnd(6.28),d=rnd(.3,.7);lobes.push([Math.cos(a)*d,Math.sin(a)*d,rnd(.45,.75)])}
+    this.pools.push({x,y,r:1,max:r,lobes})},
+  // Hotline-style directional splat stamped straight onto the floor: core blob, long streaks, satellite drops
+  splat(x,y,ang,power=1){
+    const g=this.g;
+    this.blob(x,y,2.5*power+rnd(1),BLOODS[1]);
+    const n=Math.round(6+power*6);
+    for(let i=0;i<n;i++){
+      const a=ang+rnd(-.55,.55)*(i%3===0?1.8:1),len=rnd(8,30)*power;let w=rnd(1.4,2.6)*Math.sqrt(power);
+      const col=pick(BLOODS);
+      for(let s=0;s<len;s+=1.2){const px=x+Math.cos(a)*s,py=y+Math.sin(a)*s;if(tileAtW(this.L,px,py)===1){this.blob(px,py,w+1.2,col);break}
+        g.fillStyle=col;g.beginPath();g.arc(px,py,Math.max(.5,w*(1-s/len*.8)),0,7);g.fill();}
+      const ex=x+Math.cos(a)*len,ey=y+Math.sin(a)*len;this.mark((x+ex)/2,(y+ey)/2,4);
+      if(Math.random()<.7)this.blob(ex+rnd(-2,2),ey+rnd(-2,2),rnd(.8,2)*power,col);
+    }
+    for(let i=0;i<10*power;i++){const a=ang+rnd(-1,1),d=rnd(10,42)*power;this.dot(x+Math.cos(a)*d,y+Math.sin(a)*d,Math.random()<.3?2:1,pick(BLOODS))}
+  },
   footprint(x,y,a,strength){const g=this.g;g.globalAlpha=.3+strength*.6;g.fillStyle='#5c000e';
     g.save();g.translate(Math.round(x),Math.round(y));g.rotate(a);g.fillRect(-1,-1,3,2);g.restore();g.globalAlpha=1},
   solid(x,y){const v=tileAtW(this.L,x,y);return v===1||v===2},
@@ -37,9 +53,11 @@ const GORE={
       if(p.life<=0){this.dot(p.x,p.y,p.s,p.col,!p.glass);p.dead=1}
     }
     this.parts=this.parts.filter(p=>!p.dead);
-    for(const q of this.pools){q.r+=(q.max-q.r)*Math.min(1,dt*1.1)+dt*.4;
-      this.g.fillStyle='#4e000b';this.g.beginPath();this.g.arc(q.x,q.y,q.r,0,7);this.g.fill();
-      this.g.fillStyle='#62000f';this.g.beginPath();this.g.arc(q.x-q.r*.15,q.y-q.r*.15,q.r*.6,0,7);this.g.fill();
+    for(const q of this.pools){q.r+=(q.max-q.r)*Math.min(1,dt*.9)+dt*.4;const g=this.g;
+      g.fillStyle='#4e000b';g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fill();
+      for(const[lx,ly,lr]of q.lobes){g.beginPath();g.arc(q.x+lx*q.r,q.y+ly*q.r,q.r*lr,0,7);g.fill()}
+      g.fillStyle='#64000f';g.beginPath();g.arc(q.x-q.r*.15,q.y-q.r*.15,q.r*.55,0,7);g.fill();
+      g.fillStyle='rgba(255,120,130,.18)';g.fillRect(Math.round(q.x-q.r*.35),Math.round(q.y-q.r*.4),2,1);
       this.mark(q.x,q.y,q.r*.8);if(q.r>=q.max-.2)q.done=1}
     this.pools=this.pools.filter(q=>!q.done);
     for(const m of this.emit){m.t-=dt;m.acc+=dt*80*Math.min(1,m.t+.2);const b=m.b,a=b.a+m.dir;
@@ -52,10 +70,13 @@ const GORE={
           if(b.smash&&sp>90){this.blood(b.x,b.y,Math.atan2(b.vy,b.vx),2.4,50,170);this.wallSplat(nx,ny);G.shake+=4;SFX.play('splat');
             for(let i=0;i<3;i++)this.gib(b.x,b.y,Math.atan2(-b.vy,-b.vx)+rnd(-1,1),rnd(60,140),pick(['bone','meat','meat']),'thug')}
           b.vx*=-.12;b.vy*=-.12;
-        }else{b.x=nx;b.y=ny}
+        }else{
+          // drag smear behind a sliding body
+          if(sp>25){const g=this.g;g.strokeStyle=BLOODS[1];g.lineWidth=sp>120?4:3;g.lineCap='round';g.beginPath();g.moveTo(b.x,b.y);g.lineTo(nx,ny);g.stroke();this.mark(nx,ny,2)}
+          b.x=nx;b.y=ny}
         const f=Math.pow(.02,dt);b.vx*=f;b.vy*=f;
-        if(Math.random()<.45)this.dot(b.x+rnd(-2,2),b.y+rnd(-2,2),1,pick(BLOODS));
-      }else if(!b.pooled&&b.t>.15){b.pooled=true;if(!b.noPool)this.pool(b.x+Math.cos(b.a)*4,b.y+Math.sin(b.a)*4,rnd(7,12))}
+        if(Math.random()<.6)this.dot(b.x+rnd(-3,3),b.y+rnd(-3,3),Math.random()<.3?2:1,pick(BLOODS));
+      }else if(!b.pooled&&b.t>.15){b.pooled=true;if(!b.noPool)this.pool(b.x+Math.cos(b.a)*6,b.y+Math.sin(b.a)*6,b.poolR||rnd(10,16))}
     }
     for(const g of this.gibs){g.t+=dt;const nx=g.x+g.vx*dt,ny=g.y+g.vy*dt;
       if(this.solid(nx,g.y))g.vx*=-.4;else g.x=nx;
@@ -68,7 +89,7 @@ const GORE={
     this.sparks=this.sparks.filter(s=>s.life>0);
     for(const f of this.flashes)f.t-=dt;this.flashes=this.flashes.filter(f=>f.t>0);
   },
-  drawBodies(ctx){for(const b of this.bodies)drawRot(ctx,b.img,b.x,b.y,b.a,16,12)},
+  drawBodies(ctx){for(const b of this.bodies)drawRot(ctx,b.img,b.x,b.y,b.a,b.img.width/2,b.img.height/2)},
   drawGibs(ctx){for(const g of this.gibs)drawRot(ctx,g.img,g.x,g.y,g.a,g.img.width/2,g.img.height/2)},
   drawParts(ctx){for(const p of this.parts){ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s)}},
   drawGlow(ctx){
@@ -81,21 +102,28 @@ const GORE={
 // death effects per kill type (shared by enemies and player)
 function corpseFX(x,y,k,ang,type){
   const ca=Math.cos(ang),sa=Math.sin(ang);
-  const body=(variant,sp,smash)=>GORE.body(x,y,ca*sp,sa*sp,ang,corpseSprite(type,variant),smash);
+  const pose=Math.random()<.5?0:1;
+  const body=(variant,sp,smash)=>GORE.body(x,y,ca*sp,sa*sp,ang,corpseSprite(type,variant,pose),smash);
   const gibs=(n,kinds,sp=[120,240],spread=1.6)=>{for(let i=0;i<n;i++)GORE.gib(x,y,ang+rnd(-spread/2,spread/2),rnd(sp[0],sp[1]),pick(kinds),type)};
+  const hx=x+ca*11,hy=y+sa*11; // where the head ends up
   switch(k){
-    case 'shot':{const b=body(Math.random()<.45?'crushed':'whole',70);GORE.blood(x,y,ang,.6,34,180);GORE.blood(x,y,ang+Math.PI,.9,8,60);
-      if(Math.random()<.4)GORE.fountain(b,.6);break}
-    case 'shred':body('whole',200);GORE.blood(x,y,ang,1.3,90,240);gibs(6,['meat','meat','arm','bone','meat','chip']);break;
-    case 'bisect':{const up=body('upper',120),lo=body('lower',35);lo.noPool=false;
-      GORE.blood(x,y,ang+Math.PI/2,1,40,150);GORE.blood(x,y,ang-Math.PI/2,1,40,150);gibs(3,['meat','meat'],[60,140],3);
-      GORE.fountain(up,1.1,-3,Math.PI);GORE.fountain(lo,.8,-3,0);break}
-    case 'decap':{const b=body('headless',60);GORE.gib(x+ca*6,y+sa*6,ang+rnd(-.4,.4),rnd(170,250),'head',type);
-      GORE.fountain(b,1.6);GORE.blood(x,y,ang,.6,26,160);break}
-    case 'blunt':body('crushed',80);GORE.blood(x,y,ang,1,28,130);gibs(1,['meat']);break;
-    case 'smash':body('crushed',320,true);GORE.blood(x,y,ang,.5,45,260);gibs(3,['bone','meat','arm']);break;
-    case 'exec':{const b=body('crushed',0);GORE.blood(x+ca*8,y+sa*8,0,6.28,60,120);GORE.fountain(b,.7,8,0);gibs(2,['meat','bone'],[50,120],6.28);break}
-    case 'bite':body('whole',40);GORE.blood(x,y,ang,1.4,40,120);gibs(2,['meat']);break;
-    default:body('whole',60);GORE.blood(x,y,ang,1,30,140);
+    case 'shot':{const head=Math.random()<.5,b=body(head?'crushed':'whole',75);
+      GORE.splat(x+ca*6,y+sa*6,ang,head?1.2:.9);GORE.blood(x,y,ang,.6,45,190);GORE.blood(x,y,ang+Math.PI,.9,10,60);
+      if(head){gibs(2,['brain','bone','meat'],[80,160],.8);GORE.fountain(b,.8,11,0)}break}
+    case 'shred':{const b=body(Math.random()<.5?'crushed':'whole',210);b.poolR=rnd(15,20);
+      GORE.splat(x,y,ang,1.8);GORE.splat(x+ca*20,y+sa*20,ang+rnd(-.3,.3),1.2);GORE.blood(x,y,ang,1.3,120,250);
+      gibs(8,['meat','meat','gut','arm','bone','meat','chip','brain']);break}
+    case 'bisect':{const up=body('upper',120),lo=body('lower',35);up.poolR=rnd(12,16);
+      GORE.splat(x,y,ang+Math.PI/2,1.1);GORE.splat(x,y,ang-Math.PI/2,1.1);
+      GORE.blood(x,y,ang+Math.PI/2,1,50,160);GORE.blood(x,y,ang-Math.PI/2,1,50,160);gibs(4,['gut','gut','meat','meat'],[50,130],3);
+      GORE.fountain(up,1.4,-2,Math.PI);GORE.fountain(lo,1,-2,0);break}
+    case 'decap':{const b=body('headless',60);GORE.gib(hx,hy,ang+rnd(-.4,.4),rnd(170,250),'head',type);
+      GORE.fountain(b,2,7);GORE.splat(hx,hy,ang,1.1);GORE.blood(x,y,ang,.6,34,170);break}
+    case 'blunt':body('crushed',80);GORE.splat(hx,hy,ang,1);GORE.blood(x,y,ang,1,34,140);gibs(2,['meat','brain'],[60,140]);break;
+    case 'smash':{const b=body('crushed',320,true);b.poolR=rnd(14,18);GORE.splat(x,y,ang,1.4);GORE.blood(x,y,ang,.5,60,270);gibs(4,['bone','meat','arm','gut']);break}
+    case 'exec':{const b=body('crushed',0);b.poolR=rnd(14,19);GORE.splat(hx,hy,rnd(6.28),1.3);GORE.splat(hx,hy,rnd(6.28),1);
+      GORE.blood(hx,hy,0,6.28,80,130);GORE.fountain(b,.9,11,0);gibs(3,['brain','bone','meat'],[50,120],6.28);break}
+    case 'bite':body('whole',40);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1.4,50,130);gibs(2,['meat','gut']);break;
+    default:body('whole',60);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1,40,150);
   }
 }
