@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hotline NC">
+<meta name="theme-color" content="#0a0612">
+<title>Hotline NC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Bungee&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<canvas id="view"></canvas>
+<div id="fx"></div>
+
+<!-- touch layer: floating twin sticks -->
+<div id="touch">
+  <div class="stick" id="stickL"><div class="knob"></div></div>
+  <div class="stick" id="stickR"><div class="knob"></div></div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hudScore"><div id="score">0</div><div id="combo"></div></div>
+  <div id="hudImplant"><div id="impName"></div><div class="bar"><div id="energy"></div></div><div id="impPassive"></div></div>
+  <div id="hudWeapon"><div id="wName"></div><div id="wAmmo"></div></div>
+  <div id="msg"></div>
+</div>
+
+<!-- touch buttons -->
+<div id="tbtns" class="hidden">
+  <button id="tPause" class="tb small" aria-label="Pause">II</button>
+  <button id="tRestart" class="tb small" aria-label="Restart">&#8635;</button>
+  <button id="tImplant" class="tb">IMPLANT</button>
+  <button id="tThrow" class="tb">GRAB<br>THROW</button>
+  <button id="tAttack" class="tb big">ATTACK</button>
+</div>
+
+<!-- title -->
+<div id="title" class="screen">
+  <h1 class="logo"><span class="l1">HOTLINE</span><span class="l2">NC</span></h1>
+  <p class="sub">NEW CASCADIA &middot; 2089</p>
+  <button class="big" id="bStart">START MISSION</button>
+  <p class="hint" id="titleHint"></p>
+</div>
+
+<!-- loadout -->
+<div id="loadout" class="screen hidden">
+  <div class="loHead"><h2>RIPPERDOC</h2><span class="loSub">gear up before the job</span></div>
+  <div class="loBody scroll">
+    <section class="loCol">
+      <h3>STARTING WEAPON</h3>
+      <div id="loWeapons" class="cards"></div>
+    </section>
+    <section class="loCol wide">
+      <h3>CYBERWARE <span id="loLoad"></span></h3>
+      <div class="loadbar"><div id="loLoadBar"></div></div>
+      <div id="loImplants"></div>
+    </section>
+  </div>
+  <div class="loFoot"><div id="loInfo"></div><button class="big" id="bGo">HIT THE FLOOR &#9654;</button></div>
+</div>
+
+<!-- dead -->
+<div id="dead" class="screen hidden clear">
+  <div class="deadText">YOU'RE DEAD</div>
+  <div class="deadSub" id="deadSub">TAP TO RESTART</div>
+  <button id="bDeadLoadout" class="small">LOADOUT</button>
+</div>
+
+<!-- pause -->
+<div id="pause" class="screen hidden">
+  <h2 class="neon">PAUSED</h2>
+  <button class="big" id="bResume">RESUME</button>
+  <button id="bPRestart">RESTART FLOOR</button>
+  <button id="bPLoadout">LOADOUT</button>
+  <button id="bSound">SOUND: ON</button>
+  <button id="bPTitle">QUIT TO TITLE</button>
+</div>
+
+<!-- results -->
+<div id="results" class="screen hidden">
+  <h2 class="neon">FLOOR CLEARED</h2>
+  <div class="resWrap"><div id="resTable"></div><div id="resGrade"></div></div>
+  <div class="row">
+    <button class="big" id="bRetry">RETRY</button>
+    <button id="bResLoadout">LOADOUT</button>
+    <button id="bResTitle">TITLE</button>
+  </div>
+</div>
+
+<div id="rotate"><div>&#10227;</div><p>ROTATE YOUR iPAD<br>TO LANDSCAPE</p></div>
+
+<script src="pixel.js?v=1"></script>
+<script src="audio.js?v=1"></script>
+<script src="input.js?v=1"></script>
+<script src="level.js?v=1"></script>
+<script src="gore.js?v=1"></script>
+<script src="weapons.js?v=1"></script>
+<script src="cyberware.js?v=1"></script>
+<script src="entities.js?v=1"></script>
+<script src="ui.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
