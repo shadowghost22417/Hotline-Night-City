@@ -28,7 +28,8 @@ const IN={
   init(){
     if(matchMedia('(pointer:coarse)').matches)this.setTouch();
     this.RAD=Math.max(48,Math.min(70,innerHeight*.085));
-    const map={Space:'imp',KeyQ:'imp',KeyE:'exe',KeyR:'rst',Escape:'pause',KeyP:'pause',KeyF:'thr',Enter:'any'};
+    const map={Space:'imp',KeyQ:'imp',KeyE:'exe',KeyR:'rst',Escape:'pause',KeyP:'pause',KeyF:'thr',Enter:'any',Tab:'hack',KeyH:'hack',
+      Digit1:'qh0',Digit2:'qh1',Digit3:'qh2',Digit4:'qh3'};
     addEventListener('keydown',e=>{
       this.keys[e.code]=true;if(e.repeat)return;
       if(map[e.code])this.press(map[e.code]);this.press('any');
@@ -41,6 +42,10 @@ const IN={
     addEventListener('contextmenu',e=>e.preventDefault());
     const layer=document.getElementById('touch');
     layer.addEventListener('pointerdown',e=>{
+      // scan mode: any tap / click picks a hack target instead of driving a stick
+      if(typeof G!=='undefined'&&G.scan){e.preventDefault();if(e.pointerType!=='mouse'||e.button===0)this.scanTap={x:e.clientX,y:e.clientY};
+        else if(e.button===1||e.button===2)this.press('hack');return}
+      if(e.pointerType==='mouse'&&e.button===1){e.preventDefault();this.press('hack');return}
       if(e.pointerType==='mouse'){this.mouse.x=e.clientX;this.mouse.y=e.clientY;
         if(e.button===0){this.held.atk=true;this.press('atk')}if(e.button===2)this.press('thr');return}
       e.preventDefault();this.setTouch();
@@ -69,7 +74,7 @@ const IN={
         SFX.init();this.press(k);if(hold)this.held.atk=true;b.classList.add('on')});
       const off=()=>{if(hold)this.held.atk=false;b.classList.remove('on')};
       b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)};
-    bind('tAttack','atk',true);bind('tThrow','thr');bind('tImplant','imp');bind('tRestart','rst');bind('tPause','pause');
+    bind('tAttack','atk',true);bind('tHack','hack');bind('tThrow','thr');bind('tImplant','imp');bind('tRestart','rst');bind('tPause','pause');
     document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.scroll'))e.preventDefault()},{passive:false});
     document.addEventListener('gesturestart',e=>e.preventDefault());
     document.addEventListener('dblclick',e=>e.preventDefault());

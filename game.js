@@ -5,14 +5,16 @@ let W=352,H=264;
 const G={state:'title',t:0,ts:1,chrono:0,hitstop:0,shake:0,flash:0,flashCol:'#fff',glitch:0,
   cam:{x:0,y:0,a:0},L:null,levelC:null,lightC:null,player:null,enemies:[],doors:[],bullets:[],thrown:[],pickups:[],popups:[],after:[],
   score:0,combo:0,comboT:0,maxCombo:0,kills:0,killTypes:new Set(),implantKills:0,time:0,cleared:false,deadT:0,deadShown:false,
-  loadout:{weapon:'katana',imp:{nervous:'chrono',arms:'scythe',optics:null,skin:'dermal'}}};
+  loadout:{weapon:'katana',imp:{nervous:'chrono',arms:'scythe',optics:null,skin:'dermal',deck:'paraline'},hacks:['short','reboot','ping']},
+  scan:null,uploads:[],ping:0};
 
 function resize(){
   H=Math.max(220,Math.min(290,Math.round(innerHeight/3)));W=Math.round(H*innerWidth/innerHeight);
   cv.width=W;cv.height=H;ctx.imageSmoothingEnabled=false;skyC=null}
 function saveLoadout(){try{localStorage.setItem('hnc_loadout',JSON.stringify(G.loadout))}catch(_){}}
 function loadLoadout(){try{const s=JSON.parse(localStorage.getItem('hnc_loadout'));
-  if(s&&WEAPONS[s.weapon]&&s.imp){for(const k of['nervous','arms','optics','skin'])if(s.imp[k]&&!IMPLANTS[s.imp[k]])s.imp[k]=null;
+  if(s&&WEAPONS[s.weapon]&&s.imp){for(const k of SLOT_IDS)if(!s.imp[k]||!IMPLANTS[s.imp[k]]||IMPLANTS[s.imp[k]].slot!==k)s.imp[k]=null;
+    s.hacks=(s.hacks||[]).filter(h=>HACKS[h]);const d=s.imp.deck&&IMPLANTS[s.imp.deck];s.hacks=d?s.hacks.slice(0,d.slots):[];
     if(implantLoad(s.imp)<=LOAD_MAX)G.loadout=s}}catch(_){}}
 
 // ---------- camera ----------
@@ -41,9 +43,9 @@ function useFloor(i){G.fi=i;const F=G.floors[i];for(const k of FKEYS)G[k]=F[k];G
 function stashFloor(){const F=G.floors[G.fi];for(const k of FKEYS)F[k]=G[k];F.gore=GORE.snapshot()}
 function allCleared(){return G.floors.every(F=>F===G.floors[G.fi]?G.cleared:F.cleared)}
 function checkpoint(){const p=G.player;
-  G.ck={fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,keep:G.cleared,
+  G.ck={fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
     score:G.score,kills:G.kills,killTypes:new Set(G.killTypes),implantKills:G.implantKills,maxCombo:G.maxCombo}}
-function resetFx(){Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
+function resetFx(){G.scan=null;G.uploads=[];G.ping=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
   G.popups=[];G.after=[];SFX.chrono(false)}
 function floorMsg(){UI.msg(G.fi===0?(allCleared()?'GET TO THE CAR':'FLOOR 1 · KILL THEM ALL'):'FLOOR 2 · PENTHOUSE',2)}
 function newRun(){
@@ -57,7 +59,7 @@ function restartFloor(){
   if(!G.floors||!G.ck)return newRun();
   const ck=G.ck;if(ck.keep)stashFloor();else G.floors[ck.fi]=makeFloor(ck.fi);
   useFloor(ck.fi);G.bullets=[];G.thrown=[];
-  const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.plates=ck.plates;p.energy=ck.energy;
+  const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.plates=ck.plates;p.energy=ck.energy;p.ram=ck.ram;
   Object.assign(G,{score:ck.score,kills:ck.kills,killTypes:new Set(ck.killTypes),implantKills:ck.implantKills,maxCombo:ck.maxCombo});
   resetFx();G.cam.x=p.x;G.cam.y=p.y;G.fade={t:.35,mid:true};UI.show(null);UI.hud(true);floorMsg();
 }
@@ -68,7 +70,7 @@ function goFloor(to){
     const p=G.player;stashFloor();useFloor(to);G.bullets=[];G.thrown=[];
     p.x=G.L.arrive.x;p.y=G.L.arrive.y;p.a=Math.atan2(p.y-G.L.stairs.y,p.x-G.L.stairs.x);p.exec=null;p.anim=null;p.dashT=0;
     p.plates=hasImp('dermal')?1:0;   // fresh plating each floor
-    G.after=[];G.popups=[];G.stairLock=true;G.cam.x=p.x;G.cam.y=p.y;checkpoint();floorMsg()}};
+    G.after=[];G.popups=[];G.uploads=[];G.scan=null;G.stairLock=true;G.cam.x=p.x;G.cam.y=p.y;checkpoint();floorMsg()}};
 }
 function checkExits(p){
   if(G.fade)return;const L=G.L,st=L.stairs;
@@ -94,23 +96,24 @@ function finishRun(){
     ['TIME '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),'+'+timeB],['MAX COMBO x'+G.maxCombo,'+'+comboB],
     ['FLEXIBILITY ('+G.killTypes.size+' styles)','+'+flex],['CYBERWARE KILLS ('+G.implantKills+')','+'+impB]]});
 }
-function pause(){if(G.state!=='play')return;G.state='paused';UI.show('pause');IN.reset()}
+function pause(){if(G.state!=='play')return;endScan();G.state='paused';UI.show('pause');IN.reset()}
 function resume(){G.state='play';UI.show(null);UI.hud(true)}
 
 // ---------- update ----------
 function update(dt){
   G.t+=dt;
   if(G.state==='play'||G.state==='dead'){
-    if(IN.take('pause')&&G.state==='play'){pause();return}
+    if(IN.take('pause')&&G.state==='play'){if(G.scan){endScan();return}pause();return}
+    if(IN.take('hack')&&G.state==='play')toggleScan();
     if(IN.take('rst')){restartFloor();return}
     if(G.state==='dead'&&G.deadShown&&IN.mode==='mouse'&&IN.take('atk')){restartFloor();return}
     if(G.fade){const f=G.fade;f.t+=dt;if(!f.mid&&f.t>=.35){f.mid=true;if(f.fn)f.fn()}if(f.t>=.7)G.fade=null;
       if(f.t<.7&&!f.mid){updateCamera(dt);UI.updateHud(dt);return}}
     if(G.hitstop>0){G.hitstop-=dt;G.shake*=Math.pow(.02,dt);UI.updateHud(dt);return}
     if(G.chrono>0){G.chrono-=dt;if(G.chrono<=0){SFX.chrono(false);SFX.play('chronoEnd')}}
-    const target=G.state==='dead'?.35:G.chrono>0?.2:1;G.ts+=(target-G.ts)*Math.min(1,dt*10);
+    const target=G.state==='dead'?.35:G.scan?.12:G.chrono>0?.2:1;G.ts+=(target-G.ts)*Math.min(1,dt*10);
     const wdt=dt*G.ts;
-    updatePlayer(dt);
+    updatePlayer(G.scan?dt*.35:dt);updateHacking(dt);
     updateDoors(wdt);updateEnemies(wdt);updateBullets(wdt);updateThrown(wdt);GORE.update(wdt);
     // rainbow trail: a ghost every 22 ms while time is dilated (or while dashing / leaping)
     const pl=G.player;G.afterAcc=(G.afterAcc||0)+dt;
@@ -174,7 +177,7 @@ function drawStairsLabel(c){const s=G.L.stairs;if(!s)return;const on=stairsActiv
 function drawPopups(c){for(const q of G.popups){c.globalAlpha=Math.min(1,q.t*3);drawText(c,q.text,q.x,q.y,q.col,1)}c.globalAlpha=1}
 function drawIndicators(){
   const ghost=hasImp('ghost'),list=[];
-  if(ghost)for(const e of G.enemies)if(!e.dead)list.push({x:e.x,y:e.y,col:e.state==='alert'?PAL.red:PAL.pink});
+  if(ghost||G.ping>0)for(const e of G.enemies)if(!e.dead)list.push({x:e.x,y:e.y,col:e.state==='alert'?PAL.red:PAL.pink});
   if(stairsActive())list.push({x:G.L.stairs.x,y:G.L.stairs.y,col:PAL.yellow});
   if(G.L.exit&&allCleared())list.push({x:G.L.exit.x,y:G.L.exit.y,col:PAL.yellow});
   for(const o of list){const s=worldToScreen(o.x,o.y);if(s.x>6&&s.y>6&&s.x<W-6&&s.y<H-6)continue;
@@ -196,7 +199,7 @@ function renderWorld(){
   g.globalCompositeOperation='lighter';
   g.globalAlpha=.4+(Math.random()<.02?.2:0);g.drawImage(G.lightC,0,0);g.globalAlpha=1;GORE.drawGlow(g);
   g.globalCompositeOperation='source-over';
-  drawStairsLabel(g);drawPopups(g);
+  drawHackWorld(g);drawStairsLabel(g);drawPopups(g);
   g.restore();
   const sx=Math.round((Math.random()-.5)*G.shake),sy=Math.round((Math.random()-.5)*G.shake);
   ctx.save();ctx.translate(Math.round(W/2)+sx,Math.round(H/2)+sy);ctx.rotate(c.a);ctx.drawImage(wc,-D/2,-D/2);ctx.restore();
@@ -205,7 +208,7 @@ function renderWorld(){
   if(G.glitch>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(.35,G.glitch*1.6);const o=Math.ceil(G.glitch*14);
     ctx.drawImage(cv,o,0);ctx.drawImage(cv,-o,Math.round(rnd(-1,1)));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   if(G.flash>0){ctx.globalAlpha=Math.min(.6,G.flash);ctx.fillStyle=G.flashCol;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  drawIndicators();drawFade();
+  drawScanOverlay(ctx);drawIndicators();drawFade();
 }
 function render(){
   if(G.state==='play'||G.state==='dead'||G.state==='paused')renderWorld();

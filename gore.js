@@ -141,6 +141,8 @@ function corpseFX(x,y,k,ang,type){
     case 'smash':{const b=body('crushed',320,true);b.poolR=rnd(14,18);GORE.splat(x,y,ang,1.4);GORE.blood(x,y,ang,.5,60,270);gibs(4,['bone','meat','arm','gut']);break}
     case 'exec':{const b=body('crushed',0);b.poolR=rnd(14,19);GORE.splat(hx,hy,rnd(6.28),1.3);GORE.splat(hx,hy,rnd(6.28),1);
       GORE.blood(hx,hy,0,6.28,80,130);GORE.fountain(b,.9,11,0);gibs(3,['brain','bone','meat'],[50,120],6.28);break}
+    case 'fry':{const b=body('crushed',50);b.poolR=rnd(10,14);GORE.spark(hx,hy,40,PAL.cyan,200);GORE.spark(x,y,16,PAL.yellow,120);
+      GORE.splat(hx,hy,ang,1);GORE.blood(hx,hy,0,6.28,40,130);gibs(4,['chip','chip','brain','bone'],[60,150],6.28);GORE.fountain(b,.7,11,0);break}
     case 'bite':body('whole',40);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1.4,50,130);gibs(2,['meat','gut']);break;
     default:body('whole',60);GORE.splat(x,y,ang,1);GORE.blood(x,y,ang,1,40,150);
   }

@@ -1,7 +1,9 @@
 'use strict';
 // HOTLINE NC — cyberware: slots, system load, implant effects
-const SLOTS=[{id:'nervous',name:'NERVOUS SYSTEM · active (SPACE / IMPLANT)'},{id:'arms',name:'ARMS'},{id:'optics',name:'OPTICS'},{id:'skin',name:'SKIN'}];
-const LOAD_MAX=9;
+const SLOTS=[{id:'nervous',name:'NERVOUS SYSTEM · active (SPACE / IMPLANT)'},{id:'arms',name:'ARMS'},{id:'optics',name:'OPTICS'},{id:'skin',name:'SKIN'},
+  {id:'deck',name:'CYBERDECK · hacking (TAB / HACK)'}];
+const SLOT_IDS=SLOTS.map(s=>s.id);
+const LOAD_MAX=12;
 const IMPLANTS={
   chrono:{slot:'nervous',name:'CHRONO CORE',cost:4,active:true,energy:50,
     desc:'ACTIVE · Time crawls to 20% for 3.5 s while you move at full speed. Costs 50 energy.'},
@@ -15,7 +17,23 @@ const IMPLANTS={
     desc:'Shows enemy sight cones and off-screen threats. Smart rounds home in much harder.'},
   dermal:{slot:'skin',name:'DERMAL PLATING',cost:2,
     desc:'Subdermal armor stops one lethal hit per floor, then shatters.'},
+  // cyberdecks: RAM pool, upload speed, quickhack slots
+  paraline:{slot:'deck',name:'PARALINE DECK',cost:2,ram:6,speed:1,slots:3,
+    desc:'Balanced street deck. 6 RAM · normal upload speed · 3 quickhack slots.'},
+  overclock:{slot:'deck',name:'OVERCLOCK DECK',cost:2,ram:4,speed:1.6,slots:2,
+    desc:'Tuned for speed. 4 RAM · uploads 60% faster · 2 quickhack slots.'},
+  blackice:{slot:'deck',name:'BLACK ICE DECK',cost:3,ram:9,speed:.75,slots:4,
+    desc:'Military-grade memory. 9 RAM · slow uploads · 4 quickhack slots.'},
 };
+// quickhacks: RAM cost, upload time (s), what they can target
+const HACKS={
+  short:{name:'SHORT CIRCUIT',ram:3,t:1,desc:'Overloads their cyberware. Heads pop. Strips armor first.'},
+  glitch:{name:'WEAPON GLITCH',ram:2,t:.6,desc:'Their gun blows up in their hand. Melee weapons get dropped.'},
+  reboot:{name:'OPTICS REBOOT',ram:1,t:.4,desc:'Blinds the target for 4 s.'},
+  berserk:{name:'BERSERK',ram:4,t:1.4,desc:'Target turns on their friends for 6 s.'},
+  ping:{name:'PING',ram:1,t:.2,desc:'Reveals everyone on the floor for 6 s.'},
+};
+function deckDef(){const d=G.loadout.imp.deck;return d?IMPLANTS[d]:null}
 function implantLoad(imp){let s=0;for(const k in imp)if(imp[k])s+=IMPLANTS[imp[k]].cost;return s}
 function hasImp(id){const i=G.loadout.imp;return i.nervous===id||i.arms===id||i.optics===id||i.skin===id}
 

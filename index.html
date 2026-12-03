@@ -28,7 +28,9 @@
 <!-- HUD -->
 <div id="hud" class="hidden">
   <div id="hudScore"><div id="floorTag"></div><div id="score">0</div><div id="combo"></div></div>
-  <div id="hudImplant"><div id="impName"></div><div class="bar"><div id="energy"></div></div><div id="impPassive"></div></div>
+  <div id="hudImplant"><div id="impName"></div><div class="bar"><div id="energy"></div></div>
+    <div id="ramBox"><span id="ramName"></span><div id="ram"></div></div><div id="impPassive"></div></div>
+  <div id="hackBar" class="hidden"></div>
   <div id="hudWeapon"><div id="wName"></div><div id="wAmmo"></div></div>
   <div id="msg"></div>
 </div>
@@ -38,6 +40,7 @@
   <button id="tPause" class="tb small" aria-label="Pause">II</button>
   <button id="tRestart" class="tb small" aria-label="Restart">&#8635;</button>
   <button id="tImplant" class="tb">IMPLANT</button>
+  <button id="tHack" class="tb">HACK</button>
   <button id="tThrow" class="tb">GRAB<br>THROW</button>
   <button id="tAttack" class="tb big">ATTACK</button>
 </div>
@@ -105,6 +108,7 @@
 <script src="weapons.js?v=2"></script>
 <script src="cyberware.js?v=2"></script>
 <script src="entities.js?v=2"></script>
+<script src="hacking.js?v=2"></script>
 <script src="ui.js?v=2"></script>
 <script src="game.js?v=2"></script>
 </body>

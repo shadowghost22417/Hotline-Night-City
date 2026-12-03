@@ -7,18 +7,18 @@ const ETYPES={
   merc:{speed:48,chase:86,weapon:'smg',r:6,react:.45,armor:1},
   dog:{speed:72,chase:168,weapon:null,r:5,react:.18},
 };
-const KILL_PTS={bisect:700,decap:700,shot:400,shred:500,blunt:500,smash:800,exec:900,bite:400,door:800};
+const KILL_PTS={bisect:700,decap:700,shot:400,shred:500,blunt:500,smash:800,exec:900,bite:400,door:800,fry:800,berserk:700};
 
 function newPlayer(x,y,weapon){
   return{x,y,r:5,a:-Math.PI/2,ma:-Math.PI/2,walk:0,moving:false,alive:true,weapon,cd:0,swingT:0,swingDir:1,
     dashT:0,dashCd:0,dvx:0,dvy:0,leapHit:false,inv:0,plates:hasImp('dermal')?1:0,exec:null,energy:100,
-    stepAcc:0,bloody:0,foot:1,anim:null}}
+    stepAcc:0,bloody:0,foot:1,anim:null,ram:deckDef()?deckDef().ram:0,ramT:0}}
 function spawnEnemy(type,x,y){
   const T=ETYPES[type];
   return{type,x,y,vx:0,vy:0,r:T.r,a:rnd(Math.PI*2),ma:0,state:'idle',react:0,cd:0,aimT:0,burst:0,windup:0,atkCd:0,swingT:0,swingDir:1,
     downT:0,downA:0,stun:0,armor:T.armor||0,weapon:T.weapon?newWeapon(T.weapon):null,path:null,pkey:'',repath:0,
     wait:rnd(.5,2.5),patrol:type==='thug'||type==='dog',home:{x,y},lx:x,ly:y,sx:x,sy:y,lookT:rnd(1,3),ta:undefined,
-    walk:0,moving:false,dead:false,execd:false,_vx:0,_vy:0,recoil:0,fallT:0,getT:0,beat:0}}
+    walk:0,moving:false,dead:false,execd:false,_vx:0,_vy:0,recoil:0,fallT:0,getT:0,beat:0,blind:0,berserk:0}}
 
 // ---------- movement / collision ----------
 function pushDoors(e,isPlayer,speed){
@@ -62,6 +62,7 @@ function updatePlayer(dt){
   const ox=p.x,oy=p.y;moveEnt(p,dt,vx,vy,true);
   const d=Math.hypot(p.x-ox,p.y-oy);p.walk+=d*.38;p.moving=d>.05;if(p.moving)p.ma=Math.atan2(p.y-oy,p.x-ox);
   footprints(p,d);
+  if(G.scan){IN.take('atk');IN.take('exe');IN.take('thr');return}
   if(IN.take('exe')){const dn=findDowned(p);if(dn)startExec(p,dn)}
   if(IN.take('atk')||IN.held.atk||IN.aim.fire)attack(p);
   if(IN.take('thr')){if(!tryPickup(p))throwWeapon(p)}
@@ -245,9 +246,10 @@ function killEnemy(e,kill,ang,o={}){
   let k=kill;if(k==='slice')k=Math.random()<.5?'bisect':'decap';if(k==='knock')k='blunt';
   corpseFX(e.x,e.y,k,ang,e.type);
   if(e.weapon){G.thrown.push({x:e.x,y:e.y,vx:Math.cos(ang)*70+rnd(-20,20),vy:Math.sin(ang)*70+rnd(-20,20),w:e.weapon,a:rnd(6.28),va:10,t:.5,live:false});e.weapon=null}
-  addKill(e,o.door?'door':k,o);
+  addKill(e,o.door?'door':o.berserk?'berserk':k,o.berserk?{implant:true}:o);
 }
 function canSee(e,p){
+  if(e.blind>0)return false;
   const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);if(d>300)return false;
   if(e.state!=='alert'&&d>45&&angDiff(e.a,Math.atan2(dy,dx))>1.25)return false;
   return los(G.L,G.doors,e.x,e.y,p.x,p.y)}
@@ -276,6 +278,9 @@ function updateEnemies(dt){
     if(e.recoil>0)e.recoil-=dt;if(e.getT>0)e.getT-=dt;
     if(e.state==='down'){slide(e,dt);if(e.fallT>0)e.fallT-=dt;if(!e.execd){e.downT-=dt;if(e.downT<=0){e.state='alert';e.aimT=.4;e.stun=.3;e.getT=.3}}continue}
     if(e.stun>0){e.stun-=dt;slide(e,dt);continue}
+    if(e.blind>0){e.blind-=dt;if(e.blind<=0){e.state='search';e.lookT=1}}
+    if(e.berserk>0){e.cd-=dt;e.atkCd-=dt;if(e.swingT>0)e.swingT-=dt;const v=updateBerserk(e,dt);
+      const ox=e.x,oy=e.y;moveEnt(e,dt,v.vx,v.vy,false);const md=Math.hypot(e.x-ox,e.y-oy);e.walk+=md*.38;e.moving=md>.02;if(e.moving){e.ma=Math.atan2(e.y-oy,e.x-ox);e.a=turnTo(e.a,e.ma,8*dt)}continue}
     const T=ETYPES[e.type],see=p.alive&&canSee(e,p);
     e.cd-=dt;e.atkCd-=dt;if(e.swingT>0)e.swingT-=dt;
     if(see){e.lx=p.x;e.ly=p.y;
@@ -306,6 +311,7 @@ function updateEnemies(dt){
         e.aimT=Math.max(e.aimT,.25);
         if(followTo(e,e.lx,e.ly,T.chase,dt)){e.state='search';e.sx=e.lx;e.sy=e.ly;e.lookT=2.5;e.path=null}
         vx=e._vx;vy=e._vy}
+    }else if(e.blind>0){e.a+=dt*3*Math.sin(G.t*2+e.home.x);vx=Math.cos(e.a)*T.speed*.35;vy=Math.sin(e.a)*T.speed*.35;
     }else if(e.state==='search'){
       if(followTo(e,e.sx,e.sy,T.chase*.75,dt)){e.lookT-=dt;e.a+=dt*2.2*Math.sin(G.t*1.3+e.home.x);if(e.lookT<=0){e.state='idle';e.home={x:e.x,y:e.y}}}
       else{vx=e._vx;vy=e._vy}
@@ -360,7 +366,7 @@ function updateBullets(dt){
       if(v===1){GORE.spark(px,py,5,'#ffd27a',80);b.dead=1;break}
       if(v===2)breakGlass(tx,ty,b.vx,b.vy);
       if(hitDoor(G.doors,px,py,b.x,b.y)){GORE.spark(px,py,4,'#ffd27a',60);b.dead=1;break}
-      if(b.owner==='p'){for(const e of G.enemies){if(e.dead)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){hitEnemy(e,b.kill,ang,{});b.dead=1;break}}}
+      if(b.owner==='p'||b.owner==='b'){for(const e of G.enemies){if(e.dead||e===b.src)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){hitEnemy(e,b.kill,ang,b.owner==='b'?{berserk:true}:{});b.dead=1;break}}}
       else if(p.alive&&Math.hypot(p.x-b.x,p.y-b.y)<p.r+1){const r=hurtPlayer('shot',ang);if(r!=='inv')b.dead=1}
     }
   }

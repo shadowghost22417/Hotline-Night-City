@@ -223,7 +223,7 @@ function carSprite(){return spr('car',()=>{const c=mk(46,24),p=P(c);
   return c})}
 
 // ---------- implant icons 16x16 ----------
-function implantIcon(id){return spr('i'+id,()=>{const c=mk(16,16),p=P(c);
+function implantIcon(id){if(IMPLANTS[id]&&IMPLANTS[id].slot==='deck')return spr('i'+id,()=>deckIcon(id));return spr('i'+id,()=>{const c=mk(16,16),p=P(c);
   switch(id){
     case 'chrono':p.rect(3,1,10,2,PAL.steel[2]);p.rect(3,13,10,2,PAL.steel[2]);
       for(let y=3;y<8;y++){p.rect(4+(y-3),y,8-2*(y-3),1,PAL.cyan)}for(let y=8;y<13;y++){p.rect(4+(12-y),y,8-2*(12-y),1,y>10?PAL.lime:'#0b3a4a')}
@@ -255,6 +255,22 @@ function ringSprite(r,col){return spr('ring'+r+col,()=>{const c=mk(r*2+3,r*2+3),
   for(let y=-r-1;y<=r+1;y++)for(let x=-r-1;x<=r+1;x++){const d=Math.hypot(x,y);if(Math.abs(d-r)<.5)g.fillRect(x+r+1,y+r+1,1,1)}c.noOutline=1;return c})}
 function arrowSprite(col){return spr('arr'+col,()=>{const c=mk(8,9),p=P(c);for(let x=0;x<8;x++){const h=Math.round((7-x)/2);p.rect(x,4-h,1,h*2+1,col)}return c})}
 function doorSprite(len){return spr('door'+len,()=>{const c=mk(len,3),p=P(c);p.rect(0,0,len,3,'#2b1d40');p.rect(0,0,len,1,PAL.violet);p.dot(len-3,1,PAL.yellow);p.rect(0,0,2,3,PAL.steel[3]);return c})}
+
+// cyberdeck + quickhack icons 16x16
+function deckIcon(id){const c=mk(16,16),p=P(c),col={paraline:PAL.cyan,overclock:PAL.yellow,blackice:PAL.violet}[id];
+  p.rect(1,3,14,10,'#14202a');p.rect(2,4,12,6,'#062028');p.rect(3,5,10,4,shade(col,-.55));
+  for(let i=0;i<5;i++)p.rect(3+i*2,6+(i%2),1,2,col);p.rect(2,11,12,1,col);p.dot(13,4,PAL.red);
+  if(id==='blackice'){p.rect(1,2,14,1,col);p.rect(1,13,14,1,col)}if(id==='overclock'){p.line(10,1,8,5,PAL.yellow);p.line(8,5,11,5,PAL.yellow)}
+  return c}
+function hackIcon(id){return spr('h'+id,()=>{const c=mk(16,16),p=P(c),C=PAL.cyan;
+  switch(id){
+    case 'short':p.line(9,1,5,8,C,2);p.line(5,8,11,8,C,2);p.line(11,8,6,15,C,2);p.dot(4,3,PAL.yellow);p.dot(12,12,PAL.yellow);break;
+    case 'glitch':p.rect(2,6,10,3,C);p.rect(5,9,2,4,C);p.dot(13,7,PAL.yellow);p.dot(14,5,PAL.orange);p.dot(14,9,PAL.orange);p.dot(15,7,PAL.yellow);break;
+    case 'reboot':p.ell(8,8,6,3.5,C);p.ell(8,8,2.4,2.4,'#062028');p.line(2,13,14,3,PAL.red,2);break;
+    case 'berserk':p.ell(8,8,5,5,PAL.red);p.rect(5,6,2,2,'#000');p.rect(9,6,2,2,'#000');p.rect(5,10,6,1,'#000');p.dot(6,11,'#fff');p.dot(9,11,'#fff');break;
+    case 'ping':p.ell(8,8,1.5,1.5,C);for(const r of[4,7])for(let a=0;a<6.28;a+=.35)p.dot(8+Math.cos(a)*r,8+Math.sin(a)*r,C);break;
+  }
+  return c})}
 
 // scale a sprite up for HTML use
 function spriteURL(c,s=4){const o=mk(c.width*s,c.height*s),g=o.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,o.width,o.height);return o.toDataURL()}

@@ -35,6 +35,18 @@ Enemies drop pipes, pistols and SMGs. Anything can be picked up or thrown.
 | Optics | Ghost Optics (2) | Sight cones, off-screen markers, stronger homing |
 | Skin | Dermal Plating (2) | Survive one lethal hit per floor |
 
+## Cyberdeck & quickhacks
+Install a deck at the ripperdoc (PARALINE · OVERCLOCK · BLACK ICE: RAM, upload speed, slots) and slot quickhacks into it.
+Press **HACK** (Tab): the world crawls, everyone in range gets a frame. **Tap an enemy**, then tap a quickhack. The upload bar runs over their head; keep line of sight.
+| Quickhack | RAM | Effect |
+|---|---|---|
+| Short Circuit | 3 | Cyberware overload, head pops (strips armor first) |
+| Weapon Glitch | 2 | Gun explodes in their hand and knocks them down; melee weapons get dropped |
+| Optics Reboot | 1 | Blind for 4 s |
+| Berserk | 4 | Attacks their friends for 6 s; their kills count as yours |
+| Ping | 1 | Everyone on the floor visible through walls for 6 s |
+RAM refills by 1 every 3 s.
+
 ## Controls
 **iPad:** left thumb = move stick, right thumb = aim stick (push to the edge = attack, tap = strike).
 Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, restart, pause.
@@ -51,4 +63,5 @@ Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, rest
 | `gore.js` | Blood decals, gibs, corpses, fountains, footprints |
 | `weapons.js`, `cyberware.js` | Weapon data, implants and their effects |
 | `entities.js` | Player, enemy AI, doors, bullets, executions |
+| `hacking.js` | Cyberdeck scan mode, tap targeting, uploads, quickhack effects |
 | `ui.js`, `game.js` | Menus, HUD, main loop, camera, scoring |
