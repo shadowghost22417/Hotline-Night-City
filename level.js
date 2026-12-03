@@ -1,40 +1,66 @@
 'use strict';
 // HOTLINE NC — test floor map, collision, line of sight, path finding, baked floor + light
 const TS=16;
-// # wall  G glass  B street barrier  D door  . floor  , street  S start  X car/exit
+// # wall  G glass  B street barrier  D door  . floor  , street  S start  X car/exit  U stairs up  V stairs down
+// furniture (blocks movement, not sight or bullets): % plant  C couch  J arcade cabinet  K desk  O table  = bar counter
 // enemies: T thug  P ganger (pistol)  M merc (smg)  H cyber-dog      items: k katana  w pipe  s shotgun  p pistol  u smg
-const MAP=[
+const MAPS=[
+  // floor 1 — lobby, bar and offices, street with the car below
+  [
   '########################################',
-  '#...........#............#.............#',
+  '#%.....CCC..#..........%.#.....JJJ.....#',
   '#..T........#.....P......G......M......#',
-  '#...........#............G.............#',
+  '#...........#..======....G.............#',
   '#.....k.....D............G.............#',
-  '#...........#............#......w......#',
-  '#...........#....T.......#.............#',
+  '#.KK........#..O....O....#......w......#',
+  '#...........#....T.......#............%#',
   '######D######............#####D#########',
   '#...........#######D######.............#',
-  '#......................................#',
-  '#...H..................................#',
+  '#%....................................U#',
+  '#...H.................................U#',
   '#...........#####GGG######.............#',
   '######D######............#####D#########',
-  '#...........#............#.............#',
+  '#%..........#..CCCC......#............%#',
   '#....P......D.....M......D......P......#',
   '#...........#............#.............#',
-  '#.....s.....#............#......T......#',
-  '#...........#............#.............#',
+  '#.....s..O..#..O......O..#......T......#',
+  '#CC.........#............#.....KKK.....#',
   '###################D####################',
   'B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
   'B,,,,,,,,,,,,,,,,,,S,,,,,,,,,,,,,,,,,,,B',
   'B,,,X,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B',
-  'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+  'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',],
+  // floor 2 — penthouse
+  [
+  '########################################',
+  '#%..........#............#............%#',
+  '#..KK...T...#....OO......#...JJJJ......#',
+  '#...........#....OO..P...G.............#',
+  '#..KK.......D............G.......M.....#',
+  '#.....u.....#...C....C...G.............#',
+  '#...........#....T.......#.............#',
+  '#####D#############D###########D########',
+  '#......................................#',
+  '#.....%............H.............%....V#',
+  '#.....................................V#',
+  '#######D########GGGG#######D############',
+  '#.............#..........#.............#',
+  '#..====....P..#....M.....#.....CCC.....#',
+  '#.............D....O.....D......O....T.#',
+  '#..O...T......#..........#.............#',
+  '#.........p...#....O.....#..P..........#',
+  '#%............#..........#............%#',
+  '#.............#..........#.............#',
+  '########################################',],
 ];
 const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog'};
 const ITEM_CH={k:'katana',w:'pipe',s:'shotgun',p:'pistol',u:'smg'};
+const FURN_CH='%CJKO=';
 
-function buildLevel(){
+function buildLevel(MAP){
   const h=MAP.length,w=MAP[0].length,n=w*h;
   const L={w,h,grid:new Uint8Array(n),street:new Uint8Array(n),door:new Uint8Array(n),region:new Int16Array(n).fill(-1),
-    doors:[],spawns:[],items:[],glass:[],start:{x:0,y:0},exit:{x:0,y:0},regions:0};
+    doors:[],spawns:[],items:[],glass:[],furn:[],stairTiles:[],stairs:null,stairUp:false,start:{x:0,y:0},exit:null,regions:0,map:MAP};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=MAP[y][x]||'#',i=y*w+x,cx=x*TS+8,cy=y*TS+8;
     if(ch==='#')L.grid[i]=1;
@@ -44,6 +70,8 @@ function buildLevel(){
     else if(ch==='S'){L.street[i]=1;L.start={x:cx,y:cy}}
     else if(ch==='X'){L.street[i]=1;L.exit={x:cx,y:cy}}
     else if(ch==='D'){L.door[i]=1}
+    else if(FURN_CH.includes(ch)){L.grid[i]=4;L.furn.push({ch,x,y})}
+    else if(ch==='U'||ch==='V'){L.stairTiles.push({x,y});L.stairUp=ch==='U'}
     else if(ENEMY_CH[ch])L.spawns.push({type:ENEMY_CH[ch],x:cx,y:cy});
     else if(ITEM_CH[ch])L.items.push({id:ITEM_CH[ch],x:cx,y:cy});
   }
@@ -52,6 +80,10 @@ function buildLevel(){
     if(solidCh(x-1,y)&&solidCh(x+1,y))L.doors.push({hx:x*TS,hy:y*TS+8,a0:0,a:0,av:0,len:15,byP:0,tx:x,ty:y});
     else L.doors.push({hx:x*TS+8,hy:y*TS,a0:Math.PI/2,a:Math.PI/2,av:0,len:15,byP:0,tx:x,ty:y});
   }
+  if(L.stairTiles.length){let sx=0,sy=0;for(const t of L.stairTiles){sx+=t.x*TS+8;sy+=t.y*TS+8}
+    const n2=L.stairTiles.length;L.stairs={x:sx/n2,y:sy/n2};
+    const t0=L.stairTiles[0],free=(x,y)=>MAP[y]&&MAP[y][x]==='.';
+    L.arrive=free(t0.x-2,t0.y)?{x:L.stairs.x-30,y:L.stairs.y}:free(t0.x+2,t0.y)?{x:L.stairs.x+30,y:L.stairs.y}:{x:L.stairs.x,y:L.stairs.y+30}}
   // rooms = flood fill of interior floor (doors separate rooms)
   for(let i=0;i<n;i++){
     if(L.grid[i]!==0||L.street[i]||L.door[i]||L.region[i]>=0)continue;
@@ -129,7 +161,7 @@ function bakeLevel(L){
     (x,y,tx,ty)=>{p.rect(x,y,16,16,'#0d262c');p.rect(x,y,16,1,'#06161a');p.rect(x,y,1,16,'#06161a');
       if(hash2(tx,ty)<.5)p.dot(x+5,y+7,'#15394a');p.dot(x+11,y+3,'#123540')},
   ];
-  const streetTop=MAP.findIndex(r=>r.includes(','));
+  const MAP=L.map,streetTop=MAP.findIndex(r=>r.includes(','));
   const regAt=(tx,ty)=>{const i=ty*L.w+tx;if(L.region[i]>=0)return L.region[i];
     for(const[dx,dy]of[[0,-1],[-1,0],[0,1],[1,0]]){const nx=tx+dx,ny=ty+dy;if(nx>=0&&ny>=0&&nx<L.w&&ny<L.h&&L.region[ny*L.w+nx]>=0)return L.region[ny*L.w+nx]}return 0};
   for(let ty=0;ty<L.h;ty++)for(let tx=0;tx<L.w;tx++){
@@ -140,12 +172,12 @@ function bakeLevel(L){
       if(ty===streetTop){p.rect(x,y,16,16,'#241f2e');p.rect(x+15,y,1,16,'#1a1622');p.rect(x,y+15,16,1,'#0e0b13')}
       if(ty===streetTop+2&&tx%3===0)p.rect(x+2,y-1,10,2,'#a8902a');
       if(v===3){p.rect(x,y+5,16,6,'#111');for(let k=0;k<16;k++)if(((k+tx*16)>>2)&1)p.rect(x+k,y+6,1,4,'#d4b200');}
-    }else if(v===0||v===2){const st=regAt(tx,ty)%STY.length;STY[st](x,y,tx,ty)}
+    }else if(v===0||v===2||v===4){const st=regAt(tx,ty)%STY.length;STY[st](x,y,tx,ty)}
   }
   // drop shadows from walls
   g.fillStyle='rgba(0,0,0,.42)';
   for(let ty=0;ty<L.h;ty++)for(let tx=0;tx<L.w;tx++){
-    if(tileAt(L,tx,ty)===1||L.grid[ty*L.w+tx]===3)continue;
+    if(tileAt(L,tx,ty)===1||L.grid[ty*L.w+tx]>=3)continue;
     if(tileAt(L,tx,ty-1)===1)g.fillRect(tx*TS,ty*TS,TS,4);
     if(tileAt(L,tx-1,ty)===1)g.fillRect(tx*TS,ty*TS,4,TS);
   }
@@ -162,10 +194,41 @@ function bakeLevel(L){
     if(open(-1,0)&&tx>0)p.rect(x,y,1,16,col(-1,0));
     if(open(1,0)&&tx<L.w-1)p.rect(x+15,y,1,16,col(1,0));
   }
+  // stairs: steps rise towards the wall
+  for(const t of L.stairTiles){const x=t.x*TS,y=t.y*TS;
+    for(let i=0;i<16;i+=3){const k=L.stairUp?i/16:1-i/16;p.rect(x+i,y,3,16,shade('#2c2142',k*.35-.1));p.rect(x+i,y,1,16,'#120b20')}}
+  // furniture
+  for(const f of L.furn)drawFurn(p,L,f);
   // neon sign above the entrance
-  const sx=19*TS-8,sy=18*TS+3;p.rect(sx,sy,32,9,'#0b0612');
-  g.fillStyle=PAL.cyan;g.font='bold 8px monospace';g.textBaseline='top';g.fillText('HOTEL',sx+3,sy+1);
+  if(streetTop>0){const ex=MAP[streetTop-1].indexOf('D'),sx=ex*TS+20,sy=(streetTop-1)*TS+3;p.rect(sx,sy,25,10,'#0b0612');
+    p.rect(sx,sy,25,1,PAL.pink);p.rect(sx,sy+9,25,1,PAL.pink);drawText(g,'HOTEL',sx+13,sy+2,PAL.cyan,1)}
   return c;
+}
+// furniture is baked into the floor; neighbours of the same kind join up
+function drawFurn(p,L,f){
+  const x=f.x*TS,y=f.y*TS,same=(dx,dy)=>{const r=L.map[f.y+dy];return!!r&&r[f.x+dx]===f.ch},g=p.g;
+  g.fillStyle='rgba(0,0,0,.45)';
+  switch(f.ch){
+    case '%':pdisc(g,x+9,y+10,6);p.ell(x+8,y+8,4.5,4.5,'#3a2418');p.ell(x+8,y+8,3.5,3.5,'#24160f');
+      for(const[a,b]of[[-4,-3],[3,-4],[4,3],[-3,4],[0,-6],[6,0],[-6,1],[1,6]])p.line(x+8,y+8,x+8+a,y+8+b,'#1f6b3a',2);
+      for(const[a,b]of[[-4,-3],[3,-4],[4,3],[-3,4],[0,-6],[6,0]])p.dot(x+8+a,y+8+b,'#3fbf5f');p.dot(x+8,y+8,'#2a8c48');break;
+    case 'C':{const l=!same(-1,0),r=!same(1,0);g.fillRect(x+1,y+4,16,12);
+      p.rect(x,y+2,16,12,'#4a1640');p.rect(x,y+2,16,4,'#2e0d28');p.rect(x,y+6,16,1,'#62215a');p.rect(x+8,y+7,1,6,'#3a1033');
+      if(l)p.rect(x,y+2,3,12,'#2e0d28');if(r)p.rect(x+13,y+2,3,12,'#2e0d28');break}
+    case 'J':g.fillRect(x+3,y+3,13,13);p.rect(x+2,y+1,12,13,'#1b1430');p.rect(x+3,y+2,10,6,'#0a3040');
+      p.rect(x+4,y+3,8,4,(f.x*7+f.y)%2?'#ff2a6d':'#05d9e8');p.dot(x+5,y+4,'#fff');p.rect(x+3,y+10,3,2,PAL.yellow);p.rect(x+8,y+10,2,2,PAL.pink);p.rect(x+11,y+10,2,2,PAL.cyan);
+      p.rect(x+2,y+14,12,1,PAL.violet);break;
+    case 'K':{const l=!same(-1,0),r=!same(1,0);g.fillRect(x+1,y+5,16,10);p.rect(x,y+3,16,10,'#3b2a20');p.rect(x,y+3,16,1,'#5a4232');
+      if(l)p.rect(x,y+3,1,10,'#2a1c14');if(r)p.rect(x+15,y+3,1,10,'#2a1c14');
+      if((f.x+f.y)%2===0){p.rect(x+4,y+4,7,5,'#111');p.rect(x+5,y+5,5,3,PAL.cyan);p.dot(x+6,y+6,'#bff');p.rect(x+4,y+10,8,2,'#222')}
+      else{p.rect(x+3,y+6,5,4,'#d8d0c0');p.rect(x+10,y+5,3,3,'#2a2a2a');p.dot(x+11,y+6,PAL.red)}break}
+    case 'O':pdisc(g,x+9,y+10,6);pdisc(g,x+8,y+8,6,'#241a33');pdisc(g,x+8,y+8,5,'#3a2c52');p.rect(x+5,y+5,3,1,'#55457a');
+      p.rect(x+9,y+9,2,2,'#e8e0d0');p.dot(x+5,y+9,PAL.pink);break;
+    case '=':{const l=!same(-1,0),r=!same(1,0);g.fillRect(x+1,y+5,16,10);
+      p.rect(x,y+3,16,10,'#2a1430');p.rect(x,y+3,16,2,'#4d2a55');p.rect(x,y+12,16,1,PAL.pink);
+      if(l)p.rect(x,y+3,2,10,'#1c0d22');if(r)p.rect(x+14,y+3,2,10,'#1c0d22');
+      const b=(f.x*5)%4;p.rect(x+3+b,y+6,2,4,'#2f7a4a');p.dot(x+3+b,y+5,'#9fe8b0');p.rect(x+9,y+7,2,3,'#a8582a');p.dot(x+12,y+8,'#e8e0d0');break}
+  }
 }
 function bakeLight(L){
   const c=mk(L.w*TS,L.h*TS),g=c.getContext('2d');
@@ -174,8 +237,9 @@ function bakeLight(L){
   sum.forEach((s,r)=>{if(!s)return;const cx=(s.x/s.n)*TS+8,cy=(s.y/s.n)*TS+8,rad=Math.max(50,Math.sqrt(s.n)*TS*.75);
     const gr=g.createRadialGradient(cx,cy,4,cx,cy,rad);gr.addColorStop(0,`rgba(${cols[r%cols.length]},.34)`);gr.addColorStop(1,`rgba(${cols[r%cols.length]},0)`);
     g.fillStyle=gr;g.fillRect(cx-rad,cy-rad,rad*2,rad*2)});
-  const top=MAP.findIndex(r=>r.includes(','));
-  for(let x=3;x<L.w;x+=7){const cx=x*TS,cy=top*TS+4,rad=48,col=x%2?'5,217,232':'255,42,109';
+  const top=L.map.findIndex(r=>r.includes(','));
+  if(L.stairs){const s=L.stairs,gr=g.createRadialGradient(s.x,s.y,2,s.x,s.y,40);gr.addColorStop(0,'rgba(255,228,77,.35)');gr.addColorStop(1,'rgba(255,228,77,0)');g.fillStyle=gr;g.fillRect(s.x-40,s.y-40,80,80)}
+  if(top>=0)for(let x=3;x<L.w;x+=7){const cx=x*TS,cy=top*TS+4,rad=48,col=x%2?'5,217,232':'255,42,109';
     const gr=g.createRadialGradient(cx,cy,2,cx,cy,rad);gr.addColorStop(0,`rgba(${col},.4)`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(cx-rad,cy-rad,rad*2,rad*2)}
-  return c;
+  return ditherAlpha(c,5); // hard pixel light bands instead of soft gradients
 }

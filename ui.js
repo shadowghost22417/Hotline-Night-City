@@ -8,19 +8,19 @@ const UI={
   init(){
     const touch=IN.mode==='touch';
     $('titleHint').innerHTML=touch
-      ?'LEFT THUMB: MOVE &middot; RIGHT THUMB: AIM &mdash; PUSH TO THE EDGE TO ATTACK, TAP TO STRIKE<br>GRAB/THROW &middot; IMPLANT &middot; STAND OVER A DOWNED ENEMY + ATTACK = EXECUTE'
-      :'WASD MOVE &middot; MOUSE AIM &middot; LMB ATTACK &middot; RMB GRAB / THROW<br>SPACE IMPLANT &middot; E EXECUTE &middot; R RESTART &middot; ESC PAUSE';
+      ?'LEFT THUMB: MOVE &middot; RIGHT THUMB: AIM &mdash; PUSH TO THE EDGE TO ATTACK, TAP TO STRIKE<br>STAND OVER A DOWNED ENEMY + ATTACK = TAKEDOWN &middot; BARE FISTS: KEEP TAPPING'
+      :'WASD MOVE &middot; MOUSE AIM &middot; LMB ATTACK &middot; RMB GRAB / THROW<br>SPACE IMPLANT &middot; E TAKEDOWN (FISTS: KEEP CLICKING) &middot; R RETRY FLOOR &middot; ESC PAUSE';
     const tap=(id,fn)=>$(id).addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('click');fn()});
     tap('bStart',()=>{SFX.startMusic();try{const d=document.documentElement;if(IN.mode==='touch'&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(_){}this.openLoadout()});
-    tap('bGo',()=>{saveLoadout();startFloor()});
+    tap('bGo',()=>{saveLoadout();newRun()});
     tap('bDeadLoadout',()=>this.openLoadout());
-    $('dead').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();startFloor()});
+    $('dead').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();restartFloor()});
     tap('bResume',()=>resume());
-    tap('bPRestart',()=>startFloor());
+    tap('bPRestart',()=>restartFloor());
     tap('bPLoadout',()=>this.openLoadout());
     tap('bSound',()=>{SFX.setMuted(!SFX.muted);$('bSound').textContent='SOUND: '+(SFX.muted?'OFF':'ON')});
     tap('bPTitle',()=>{G.state='title';this.hud(false);this.show('title')});
-    tap('bRetry',()=>startFloor());
+    tap('bRetry',()=>newRun());
     tap('bResLoadout',()=>this.openLoadout());
     tap('bResTitle',()=>{G.state='title';this.hud(false);this.show('title')});
     this.buildLoadout();
@@ -68,14 +68,16 @@ const UI={
     this.set('impPassive',pas.join(' · '));
     $('tImplant').classList.toggle('hidden',!nid);
     $('tImplant').classList.toggle('off',!!nid&&p.energy<IMPLANTS[nid].energy);
-    const ex=p.alive&&!!findDowned(p)&&!enemyInReach(p);const ta=$('tAttack');
-    if(ta.classList.contains('exec')!==ex){ta.classList.toggle('exec',ex);ta.textContent=ex?'EXECUTE':'ATTACK'}
+    const tapping=!!(p.exec&&p.exec.mode==='tap'&&p.exec.phase!=='end'),ex=!tapping&&p.alive&&!p.exec&&!!findDowned(p)&&!enemyInReach(p),ta=$('tAttack');
+    const lab=tapping?'TAP!':ex?'EXECUTE':'ATTACK';
+    if(this._c.tA!==lab){this._c.tA=lab;ta.textContent=lab;ta.classList.toggle('exec',ex);ta.classList.toggle('tap',tapping)}
+    if(this._c.fl!==G.fi){this._c.fl=G.fi;this.set('floorTag','FLOOR '+(G.fi+1)+'/'+MAPS.length)}
     if(this.msgT>0){this.msgT-=dt;if(this.msgT<=0)$('msg').classList.remove('on')}
   },
   msgT:0,
   msg(t,dur=1.5){const m=$('msg');m.textContent=t;m.classList.add('on');this.msgT=dur},
   lowEnergy(){this.msg('LOW ENERGY',.7)},
-  showDead(){$('deadSub').textContent=IN.mode==='touch'?'TAP TO RESTART':'PRESS R OR CLICK TO RESTART';this.show('dead')},
+  showDead(){$('deadSub').textContent=IN.mode==='touch'?'TAP TO RETRY THIS FLOOR':'PRESS R OR CLICK TO RETRY THIS FLOOR';this.show('dead')},
   showResults(r){
     $('resTable').innerHTML=r.rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="tot"><span>TOTAL</span><span>${r.total.toLocaleString('en-US')}</span></div>`;
     $('resGrade').textContent=r.grade;this.hud(false);this.show('results')},

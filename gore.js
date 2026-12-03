@@ -2,15 +2,19 @@
 // HOTLINE NC — gore: persistent blood decals, flying drops, gibs, corpses, fountains, sparks
 const GORE={
   init(L){
-    const w=L.w*TS,h=L.h*TS;this.L=L;this.c=mk(w,h);this.g=this.c.getContext('2d');
+    const w=L.w*TS,h=L.h*TS;this.L=L;this.c=mk(w,h);this.g=this.c.getContext('2d');this.g.imageSmoothingEnabled=false;
     this.gw=Math.ceil(w/4);this.gh=Math.ceil(h/4);this.grid=new Uint8Array(this.gw*this.gh);
-    this.parts=[];this.gibs=[];this.bodies=[];this.emit=[];this.sparks=[];this.flashes=[];this.pools=[];
+    this.parts=[];this.gibs=[];this.bodies=[];this.emit=[];this.sparks=[];this.flashes=[];this.pools=[];this.casings=[];this.muzzles=[];
   },
+  // per-floor state: every floor keeps its own blood, bodies and casings
+  KEYS:['L','c','g','gw','gh','grid','parts','gibs','bodies','emit','sparks','flashes','pools','casings','muzzles'],
+  snapshot(){const o={};for(const k of this.KEYS)o[k]=this[k];return o},
+  restore(o){for(const k of this.KEYS)this[k]=o[k]},
   mark(x,y,r){const x0=Math.max(0,Math.floor((x-r)/4)),x1=Math.min(this.gw-1,Math.floor((x+r)/4)),y0=Math.max(0,Math.floor((y-r)/4)),y1=Math.min(this.gh-1,Math.floor((y+r)/4));
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)this.grid[j*this.gw+i]=1},
   bloodAt(x,y){const i=Math.floor(x/4),j=Math.floor(y/4);if(i<0||j<0||i>=this.gw||j>=this.gh)return false;return this.grid[j*this.gw+i]===1},
   dot(x,y,s,col,mark=true){this.g.fillStyle=col;this.g.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s);if(mark)this.mark(x,y,s/2)},
-  blob(x,y,r,col){const g=this.g;g.fillStyle=col;g.beginPath();g.arc(Math.round(x),Math.round(y),r,0,7);g.fill();this.mark(x,y,r*.8)},
+  blob(x,y,r,col){pdisc(this.g,x,y,r,col);this.mark(x,y,r*.8)},
   blood(x,y,ang,spread,n,speed){
     for(let i=0;i<n;i++){if(this.parts.length>1800)break;const a=ang+(Math.random()-.5)*spread,s=speed*(.25+Math.random()*.9);
       this.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.1+Math.random()*.4,s:Math.random()<.28?2:1,col:pick(BLOODS)})}},
@@ -20,6 +24,9 @@ const GORE={
     for(let i=0;i<5;i++){const dx=x+rnd(-6,6),dy=y+rnd(-5,5),l=rnd(3,8);this.g.fillStyle=BLOODS[1];this.g.fillRect(Math.round(dx),Math.round(dy),1,Math.round(l))}},
   spark(x,y,n,col,speed=120){for(let i=0;i<n;i++){const a=rnd(Math.PI*2),s=speed*rnd(.3,1);this.sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.08,.3),col})}},
   flash(x,y,r,col){this.flashes.push({x,y,r,col,t:.06})},
+  muzzle(x,y,a,big){this.muzzles.push({x,y,a,big,t:.06,f:Math.random()<.5})},
+  casing(x,y,a,shell){if(this.casings.length>80)return;const b=a+Math.PI/2+rnd(-.4,.4),s=rnd(50,90);
+    this.casings.push({x,y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,z:4,vz:rnd(40,70),a:rnd(6.28),col:shell?'#c8182c':'#e8c04a',shell})},
   gib(x,y,ang,speed,kind,type){if(this.gibs.length>140)return;
     this.gibs.push({x,y,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,a:rnd(6.28),va:rnd(-22,22),img:gibSprite(kind,type),t:0,bleed:kind!=='bone'&&kind!=='chip'})},
   body(x,y,vx,vy,a,img,smash){const b={x,y,vx,vy,a,img,smash,t:0,pooled:false};this.bodies.push(b);return b},
@@ -35,15 +42,15 @@ const GORE={
       const a=ang+rnd(-.55,.55)*(i%3===0?1.8:1),len=rnd(8,30)*power;let w=rnd(1.4,2.6)*Math.sqrt(power);
       const col=pick(BLOODS);
       for(let s=0;s<len;s+=1.2){const px=x+Math.cos(a)*s,py=y+Math.sin(a)*s;if(tileAtW(this.L,px,py)===1){this.blob(px,py,w+1.2,col);break}
-        g.fillStyle=col;g.beginPath();g.arc(px,py,Math.max(.5,w*(1-s/len*.8)),0,7);g.fill();}
+        pdisc(g,px,py,Math.max(.5,w*(1-s/len*.8)),col)}
       const ex=x+Math.cos(a)*len,ey=y+Math.sin(a)*len;this.mark((x+ex)/2,(y+ey)/2,4);
       if(Math.random()<.7)this.blob(ex+rnd(-2,2),ey+rnd(-2,2),rnd(.8,2)*power,col);
     }
     for(let i=0;i<10*power;i++){const a=ang+rnd(-1,1),d=rnd(10,42)*power;this.dot(x+Math.cos(a)*d,y+Math.sin(a)*d,Math.random()<.3?2:1,pick(BLOODS))}
   },
   footprint(x,y,a,strength){const g=this.g;g.globalAlpha=.3+strength*.6;g.fillStyle='#5c000e';
-    g.save();g.translate(Math.round(x),Math.round(y));g.rotate(a);g.fillRect(-1,-1,3,2);g.restore();g.globalAlpha=1},
-  solid(x,y){const v=tileAtW(this.L,x,y);return v===1||v===2},
+    const c=Math.cos(a),s=Math.sin(a);for(const[u,v]of[[-1,0],[0,0],[1,0],[0,1]])g.fillRect(Math.round(x+u*c-v*s),Math.round(y+u*s+v*c),1,1);g.globalAlpha=1},
+  solid(x,y){const v=tileAtW(this.L,x,y);return v===1||v===2||v===4},
   update(dt){
     for(const p of this.parts){
       const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;
@@ -54,9 +61,9 @@ const GORE={
     }
     this.parts=this.parts.filter(p=>!p.dead);
     for(const q of this.pools){q.r+=(q.max-q.r)*Math.min(1,dt*.9)+dt*.4;const g=this.g;
-      g.fillStyle='#4e000b';g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fill();
-      for(const[lx,ly,lr]of q.lobes){g.beginPath();g.arc(q.x+lx*q.r,q.y+ly*q.r,q.r*lr,0,7);g.fill()}
-      g.fillStyle='#64000f';g.beginPath();g.arc(q.x-q.r*.15,q.y-q.r*.15,q.r*.55,0,7);g.fill();
+      pdisc(g,q.x,q.y,q.r,'#4e000b');
+      for(const[lx,ly,lr]of q.lobes)pdisc(g,q.x+lx*q.r,q.y+ly*q.r,q.r*lr);
+      pdisc(g,q.x-q.r*.15,q.y-q.r*.15,q.r*.55,'#64000f');
       g.fillStyle='rgba(255,120,130,.18)';g.fillRect(Math.round(q.x-q.r*.35),Math.round(q.y-q.r*.4),2,1);
       this.mark(q.x,q.y,q.r*.8);if(q.r>=q.max-.2)q.done=1}
     this.pools=this.pools.filter(q=>!q.done);
@@ -72,7 +79,8 @@ const GORE={
           b.vx*=-.12;b.vy*=-.12;
         }else{
           // drag smear behind a sliding body
-          if(sp>25){const g=this.g;g.strokeStyle=BLOODS[1];g.lineWidth=sp>120?4:3;g.lineCap='round';g.beginPath();g.moveTo(b.x,b.y);g.lineTo(nx,ny);g.stroke();this.mark(nx,ny,2)}
+          if(sp>25){const g=this.g,r=sp>120?2:1.5,n=Math.ceil(Math.hypot(nx-b.x,ny-b.y));g.fillStyle=BLOODS[1];
+            for(let i=0;i<=n;i++)pdisc(g,b.x+(nx-b.x)*i/(n||1),b.y+(ny-b.y)*i/(n||1),r);this.mark(nx,ny,2)}
           b.x=nx;b.y=ny}
         const f=Math.pow(.02,dt);b.vx*=f;b.vy*=f;
         if(Math.random()<.6)this.dot(b.x+rnd(-3,3),b.y+rnd(-3,3),Math.random()<.3?2:1,pick(BLOODS));
@@ -88,14 +96,24 @@ const GORE={
     for(const s of this.sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt}
     this.sparks=this.sparks.filter(s=>s.life>0);
     for(const f of this.flashes)f.t-=dt;this.flashes=this.flashes.filter(f=>f.t>0);
+    for(const m of this.muzzles)m.t-=dt;this.muzzles=this.muzzles.filter(m=>m.t>0);
+    for(const c of this.casings){c.vz-=300*dt;c.z+=c.vz*dt;
+      if(c.z<=0){c.z=0;if(Math.abs(c.vz)>25){c.vz*=-.35;c.vx*=.6;c.vy*=.6}else{c.vz=0;const f=Math.pow(.001,dt);c.vx*=f;c.vy*=f}}
+      const nx=c.x+c.vx*dt,ny=c.y+c.vy*dt;if(this.solid(nx,c.y))c.vx*=-.5;else c.x=nx;if(this.solid(c.x,ny))c.vy*=-.5;else c.y=ny;
+      c.a+=dt*Math.hypot(c.vx,c.vy)*.3;
+      if(c.z===0&&Math.hypot(c.vx,c.vy)<3){const g=this.g,h=Math.abs(Math.cos(c.a))>.7;g.fillStyle=c.col;g.fillRect(Math.round(c.x),Math.round(c.y),h?2:1,h?1:2);
+        g.fillStyle=shade(c.col,-.4);g.fillRect(Math.round(c.x),Math.round(c.y),1,1);c.done=1}}
+    this.casings=this.casings.filter(c=>!c.done);
   },
   drawBodies(ctx){for(const b of this.bodies)drawRot(ctx,b.img,b.x,b.y,b.a,b.img.width/2,b.img.height/2)},
   drawGibs(ctx){for(const g of this.gibs)drawRot(ctx,g.img,g.x,g.y,g.a,g.img.width/2,g.img.height/2)},
-  drawParts(ctx){for(const p of this.parts){ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s)}},
+  drawParts(ctx){for(const p of this.parts){ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s)}
+    for(const c of this.casings){const h=Math.abs(Math.cos(c.a))>.7;ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(Math.round(c.x),Math.round(c.y)+1,h?2:1,h?1:2);
+      ctx.fillStyle=c.col;ctx.fillRect(Math.round(c.x),Math.round(c.y-c.z),h?2:1,h?1:2)}},
   drawGlow(ctx){
     for(const s of this.sparks){ctx.fillStyle=s.col;ctx.fillRect(Math.round(s.x),Math.round(s.y),1,1)}
-    for(const f of this.flashes){const gr=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);gr.addColorStop(0,f.col);gr.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=gr;ctx.fillRect(f.x-f.r,f.y-f.r,f.r*2,f.r*2)}
+    for(const f of this.flashes){ctx.globalAlpha=.3;pdisc(ctx,f.x,f.y,f.r*.7,f.col);ctx.globalAlpha=.55;pdisc(ctx,f.x,f.y,f.r*.38);ctx.globalAlpha=1}
+    for(const m of this.muzzles){const s=muzzleSprite(m.big,m.f);drawRot(ctx,s,m.x,m.y,m.a,0,(s.height-1)/2)}
   },
 };
 

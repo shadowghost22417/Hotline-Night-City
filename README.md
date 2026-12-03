@@ -1,15 +1,21 @@
 # HOTLINE NC
 
-A brutal top-down neon action game in the browser, in pixel style. New Cascadia, 2089: you get the call and gear up at the ripperdoc, then clear the floor. One hit kills, and so does every one of yours.
+A brutal top-down neon action game in the browser, all pixel art (sprites, gore, light, fonts and UI). New Cascadia, 2089: you get the call and gear up at the ripperdoc, then clear the floor. One hit kills, and so does every one of yours.
 Optimized for **iPad** (landscape, touch). Also playable on desktop with mouse and keyboard.
 
 **Play:** open `index.html` (or host via GitHub Pages). No build step, no dependencies.
 
 ## Flow
 1. **Title** → **Ripperdoc**: choose 1 of 3 starting weapons and install cyberware (system load max. 9).
-2. **Test floor**: 9 enemies, doors, glass, corridors. Kill everyone, then **get to the car**.
-3. **Results**: points, combo, time, flexibility, cyberware kills → grade A+ to F.
-Die → restart instantly.
+2. **Floor 1** (lobby, bar, offices): 9 enemies. Clear it, then **take the stairs up**.
+3. **Floor 2** (penthouse): 10 enemies. Clear it, **head back down** — floor 1 still looks the way you left it — and **get to the car**.
+4. **Results**: points, combo, time, flexibility, cyberware kills → grade A+ to F.
+Die → retry only the floor you are on, from the moment you entered it.
+
+## Takedowns
+Knock someone down (fists, thrown weapon, door slam, dash) and attack while standing over them: you pin them to the floor.
+**Bare fists: keep tapping** — every tap is one punch, the face caves in until they stop moving (5 punches, 7 for mercs). Other enemies can still get you while you're busy.
+Katana: one plunge. Pipe: two overhead swings. Loaded gun: one shot. Empty gun: three butt strikes. Scythe Arms: two stabs. Hydraulic Fists: one slam.
 
 ## Weapons
 | Weapon | |
@@ -38,10 +44,10 @@ Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, rest
 | File | Contents |
 |---|---|
 | `index.html`, `style.css` | Screens, HUD, touch controls |
-| `pixel.js` | Palette, drawing helpers, all sprites drawn in code |
+| `pixel.js` | Palette, pixel primitives, 3x5 bitmap font, all sprites and animation frames drawn in code |
 | `audio.js` | All sounds and the synthwave loop, generated with Web Audio |
 | `input.js` | Keyboard/mouse and touch twin sticks |
-| `level.js` | ASCII floor map, collision, line of sight, A*, baked floor and light |
+| `level.js` | ASCII floor maps (2 floors), furniture, stairs, collision, line of sight, A*, baked floor and dithered light |
 | `gore.js` | Blood decals, gibs, corpses, fountains, footprints |
 | `weapons.js`, `cyberware.js` | Weapon data, implants and their effects |
 | `entities.js` | Player, enemy AI, doors, bullets, executions |

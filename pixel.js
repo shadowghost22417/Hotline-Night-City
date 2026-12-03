@@ -33,7 +33,7 @@ function P(c){
   return o;
 }
 const SPR={};
-function spr(key,fn){return SPR[key]||(SPR[key]=outline(fn()))}
+function spr(key,fn){if(SPR[key])return SPR[key];const c=fn();return SPR[key]=c.noOutline?c:outline(c)}
 // 1px dark outline around every sprite so bodies read on any floor
 function outline(c){
   const o=mk(c.width,c.height),g=o.getContext('2d'),sil=mk(c.width,c.height),sg=sil.getContext('2d');
@@ -44,6 +44,41 @@ function tint(c,col){c._t=c._t||{};if(c._t[col])return c._t[col];
   const t=mk(c.width,c.height),g=t.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=col;g.fillRect(0,0,t.width,t.height);
   return c._t[col]=t}
 function drawRot(ctx,img,x,y,a,cx,cy){ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(a);ctx.drawImage(img,-cx,-cy);ctx.restore()}
+// hard-edged pixel disc (no anti-aliasing)
+function pdisc(g,x,y,r,col){if(col)g.fillStyle=col;x=Math.round(x);y=Math.round(y);
+  if(r<.9){g.fillRect(x,y,1,1);return}const R=Math.ceil(r);
+  for(let j=-R;j<=R;j++){const q=r*r-j*j;if(q<0)continue;const h=Math.round(Math.sqrt(q)-.15);g.fillRect(x-h,y+j,h*2+1,1)}}
+// hard-edged 1px line
+function pline(g,x0,y0,x1,y1,col,w=1){if(col)g.fillStyle=col;const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))||1;
+  for(let i=0;i<=n;i++)g.fillRect(Math.round(x0+(x1-x0)*i/n-(w-1)/2),Math.round(y0+(y1-y0)*i/n-(w-1)/2),w,w)}
+// ordered dithering
+const BAYER4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function ditherTile(level,col='#000'){return spr('dt'+level+col,()=>{const c=mk(4,4),g=c.getContext('2d');g.fillStyle=col;
+  for(let i=0;i<16;i++)if(BAYER4[i]<level)g.fillRect(i%4,i>>2,1,1);c.noOutline=1;return c})}
+// quantise the alpha of a soft canvas into dithered hard steps
+function ditherAlpha(c,steps=4){const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height),a=d.data,w=c.width;
+  for(let i=0;i<a.length;i+=4){const p=i>>2,x=p%w,y=(p/w)|0,v=a[i+3]/255*steps,b=Math.floor(v),th=BAYER4[(x&3)+(y&3)*4]/16;
+    a[i+3]=Math.min(255,Math.round((v-b>th?b+1:b)/steps*255))}
+  g.putImageData(d,0,0);return c}
+
+// ---------- 3x5 bitmap font ----------
+const FONT={};
+(()=>{const src={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',
+  6:'111100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001111',A:'010101111101101',B:'110101110101110',C:'011100100100011',
+  D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',
+  K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101110011',
+  R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',
+  Y:'101101010010010',Z:'111001010100111','+':'000010111010000','-':'000000111000000','!':'010010010000010','.':'000000000000010',
+  ':':'000010000010000',x:'000101010101000','v':'000111111010000','^':'000010111111000','/':'001001010100100',"'":'010010000000000','?':'111001010000010',
+  ' ':'000000000000000','·':'000000010000000','>':'100010001010100','<':'001010100010001'};
+  for(const k in src)FONT[k]=src[k]})();
+function textSprite(str,col,s=1){return spr('t'+str+'|'+col+s,()=>{
+  const n=str.length,c=mk(Math.max(1,(n*4-1)*s)+2,5*s+2),g=c.getContext('2d');g.fillStyle=col;
+  for(let i=0;i<n;i++){const f=FONT[str[i]]||FONT[str[i].toUpperCase()]||FONT['?'];
+    for(let b=0;b<15;b++)if(f[b]==='1')g.fillRect(1+(i*4+b%3)*s,1+Math.floor(b/3)*s,s,s)}
+  return c})}
+function drawText(ctx,str,x,y,col,s=1,align='c'){const img=textSprite(String(str),col,s);
+  ctx.drawImage(img,Math.round(align==='c'?x-img.width/2:align==='r'?x-img.width:x),Math.round(y))}
 
 // ---------- characters (top-down, facing +x, 24x24, centre 12,12) ----------
 const CHAR={
@@ -54,8 +89,9 @@ const CHAR={
   dog:{body:'#6a5442',bodyD:'#3f3126',head:'#56443a',pants:'#2a2018'},
 };
 
-function charSprite(type,pose){return spr('c'+type+pose,()=>{
-  const c=mk(24,24),p=P(c),C=CHAR[type];
+// fr (animation frame, unarmed poses): '' idle · L left jab · R right jab · G both arms forward (grab/shove) · U fists raised back
+function charSprite(type,pose,fr=''){return spr('c'+type+pose+fr,()=>{
+  const c=mk(32,24),p=P(c),C=CHAR[type];
   if(type==='dog'){
     p.line(5,12,1,10,C.bodyD,2);
     p.ell(11,12,6.5,3.6,C.bodyD);p.ell(11.5,11.6,5.8,2.9,C.body);
@@ -69,11 +105,16 @@ function charSprite(type,pose){return spr('c'+type+pose,()=>{
   p.ell(11,12,3.7,6.7,C.bodyD);p.ell(11.6,12,3,6,C.body);
   if(C.trim){p.rect(10,6,3,1,C.trim);p.rect(10,17,3,1,C.trim)}
   switch(pose){
-    case 'fist':arm(12,7,15,8);arm(12,17,15,16);hand(16,8);hand(16,16);break;
-    case 'hfist':arm(12,7,15,8);arm(12,17,15,16);p.ell(16.5,8,2.1,2.1,PAL.steel[2]);p.ell(16.5,16,2.1,2.1,PAL.steel[2]);
-      p.dot(17,8,PAL.cyan);p.dot(17,16,PAL.cyan);p.line(13,7,15,7,PAL.steel[1]);p.line(13,17,15,17,PAL.steel[1]);break;
-    case 'blades':arm(12,7,15,8);arm(12,17,15,16);hand(16,8);hand(16,16);
-      p.line(15,7,23,5,PAL.pink);p.line(15,8,22,7,shade(PAL.pink,.55));p.line(15,17,23,19,PAL.pink);p.line(15,16,22,17,shade(PAL.pink,.55));break;
+    case 'fist':case 'hfist':case 'blades':{
+      let T=[15,8],B=[15,16];
+      if(fr==='L'){T=[20,11];B=[13,17]}else if(fr==='R'){T=[13,7];B=[20,13]}else if(fr==='G'){T=[19,9];B=[19,15]}else if(fr==='U'){T=[10,4];B=[10,20]}
+      arm(12,7,T[0],T[1]);arm(12,17,B[0],B[1]);
+      for(const[h,s]of[[T,-1],[B,1]]){const hx=h[0]+1,hy=h[1];
+        if(pose==='hfist'){p.ell(hx+.5,hy,2.1,2.1,PAL.steel[2]);p.dot(hx+1,hy,PAL.cyan);p.line(h[0]-2,hy+s,h[0],hy+s,PAL.steel[1])}
+        else hand(hx,hy);
+        if(pose==='blades'){const fw=fr==='U'?-1:1;p.line(hx-1,hy+s,hx-1+8*fw,hy+3*s*(fr==='L'||fr==='R'?.3:1),PAL.pink);
+          p.line(hx-1,hy,hx-1+7*fw,hy+s*(fr==='L'||fr==='R'?.3:1),shade(PAL.pink,.55))}}
+      break}
     case 'melee':arm(12,7,14,9);arm(12,17,16,16);hand(15,10);hand(17,16);break;
     case 'gun':arm(12,7,16,11);arm(12,17,16,13);hand(17,12,1.6);break;
     case 'long':arm(12,7,15,11);arm(12,17,18,13);hand(15.5,11.5);hand(19,12.5);break;
@@ -129,6 +170,9 @@ function corpseSprite(type,variant,pose=0){return spr('k'+type+variant+pose,()=>
       p.dot(hx-1.5,hy-.5,shade(skin,-.3));p.line(hx-3,hy-1,hx-3,hy+1,'#7a1820')}
     if(type==='ganger'){p.line(hx+2,hy-.5,hx+5,hy-.5,C.hair,2)}
     if(pose!==2&&variant==='whole'){p.dot(hx-3,hy+2,B[3]);p.dot(hx-4,hy+2,B[2])}
+    if(variant==='beaten'||variant==='pulp'){ // face caved in by fists
+      p.ell(hx-.5,hy,2.4,2.6,variant==='pulp'?B[2]:B[3]);p.dot(hx,hy-2,B[1]);p.dot(hx,hy+1,B[1]);p.dot(hx-3,hy,B[4]);p.dot(hx+2,hy+3,B[3]);
+      if(variant==='pulp'){p.dot(hx-1,hy-1,BONE);p.dot(hx+1,hy+1,BRAIN);p.dot(hx-4,hy+1,B[2]);p.dot(hx+3,hy-3,B[2])}}
   }
   if(variant==='headless'){p.ell(27.5,14,2.3,2.9,B[2]);p.ell(27.8,14,1.4,1.8,B[4]);p.dot(27,14,BONE);p.dot(28,13,BONE)}
   if(variant==='crushed'){
@@ -193,6 +237,24 @@ function implantIcon(id){return spr('i'+id,()=>{const c=mk(16,16),p=P(c);
       p.line(2,11,2,4,PAL.violet,2);p.line(2,4,8,1,PAL.violet,2);p.ell(8,8,3,3,shade(PAL.violet,-.4));p.dot(8,8,'#fff');break;
   }
   return c})}
+
+// ---------- effect sprites ----------
+// muzzle flash, origin at left-middle, pointing +x
+function muzzleSprite(big,f){return spr('mz'+big+f,()=>{const w=big?17:12,h=big?11:9,c=mk(w,h),p=P(c),m=(h-1)/2;
+  const L=f?w-3:w-1;
+  p.line(0,m,L,m,PAL.yellow,1);p.line(1,m-1,L-3,m-1,PAL.orange);p.line(1,m+1,L-3,m+1,PAL.orange);
+  p.line(2,m,4,m-(big?5:4),PAL.orange);p.line(2,m,4,m+(big?5:4),PAL.orange);
+  if(big){p.line(5,m,9,m-4,PAL.yellow);p.line(5,m,9,m+4,PAL.yellow)}
+  p.ell(2.5,m+.5,big?2.6:2,big?2.6:2,'#fff6c0');p.line(0,m,L-4,m,'#ffffff');c.noOutline=1;return c})}
+// sight cone as a hard-edged pixel wedge (centre r,r, facing +x)
+function coneSprite(r,half,col,edge){return spr('cone'+r+half+col,()=>{const c=mk(r*2+1,r*2+1),g=c.getContext('2d');
+  for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y);if(d>r||d<3)continue;const a=Math.abs(Math.atan2(y,x));if(a>half)continue;
+    const rim=d>r-1.2||a>half-1.2/Math.max(d,1);if(!rim&&((x+y)&1))continue;g.fillStyle=rim?edge:col;g.fillRect(x+r,y+r,1,1)}
+  c.noOutline=1;return c})}
+function ringSprite(r,col){return spr('ring'+r+col,()=>{const c=mk(r*2+3,r*2+3),g=c.getContext('2d');g.fillStyle=col;
+  for(let y=-r-1;y<=r+1;y++)for(let x=-r-1;x<=r+1;x++){const d=Math.hypot(x,y);if(Math.abs(d-r)<.5)g.fillRect(x+r+1,y+r+1,1,1)}c.noOutline=1;return c})}
+function arrowSprite(col){return spr('arr'+col,()=>{const c=mk(8,9),p=P(c);for(let x=0;x<8;x++){const h=Math.round((7-x)/2);p.rect(x,4-h,1,h*2+1,col)}return c})}
+function doorSprite(len){return spr('door'+len,()=>{const c=mk(len,3),p=P(c);p.rect(0,0,len,3,'#2b1d40');p.rect(0,0,len,1,PAL.violet);p.dot(len-3,1,PAL.yellow);p.rect(0,0,2,3,PAL.steel[3]);return c})}
 
 // scale a sprite up for HTML use
 function spriteURL(c,s=4){const o=mk(c.width*s,c.height*s),g=o.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,o.width,o.height);return o.toDataURL()}
