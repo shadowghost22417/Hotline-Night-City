@@ -9,10 +9,13 @@
 <meta name="apple-mobile-web-app-title" content="Hotline NC">
 <meta name="theme-color" content="#0a0612">
 <title>Hotline NC</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Bungee&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -27,8 +30,10 @@
 
 <!-- HUD -->
 <div id="hud" class="hidden">
-  <div id="hudScore"><div id="score">0</div><div id="combo"></div></div>
-  <div id="hudImplant"><div id="impName"></div><div class="bar"><div id="energy"></div></div><div id="impPassive"></div></div>
+  <div id="hudScore"><div id="floorTag"></div><div id="score">0</div><div id="combo"></div></div>
+  <div id="hudImplant"><div id="impName"></div><div class="bar"><div id="energy"></div></div>
+    <div id="ramBox"><span id="ramName"></span><div id="ram"></div></div><div id="impPassive"></div></div>
+  <div id="hackBar" class="hidden"></div>
   <div id="hudWeapon"><div id="wName"></div><div id="wAmmo"></div></div>
   <div id="msg"></div>
 </div>
@@ -38,6 +43,7 @@
   <button id="tPause" class="tb small" aria-label="Pause">II</button>
   <button id="tRestart" class="tb small" aria-label="Restart">&#8635;</button>
   <button id="tImplant" class="tb">IMPLANT</button>
+  <button id="tHack" class="tb">HACK</button>
   <button id="tThrow" class="tb">GRAB<br>THROW</button>
   <button id="tAttack" class="tb big">ATTACK</button>
 </div>
@@ -48,6 +54,30 @@
   <p class="sub">NEW CASCADIA &middot; 2089</p>
   <button class="big" id="bStart">START MISSION</button>
   <p class="hint" id="titleHint"></p>
+  <p class="hint ios" id="iosHint"></p>
+</div>
+
+<!-- mission select -->
+<div id="missions" class="screen hidden">
+  <h2 class="neon">PICK A JOB</h2>
+  <div id="msList"></div>
+  <div class="row"><button id="bMsBack" class="small">BACK</button><button id="bStyle" class="small">STYLE &amp; GARAGE</button></div>
+</div>
+
+<!-- character & car customization -->
+<div id="style" class="screen hidden">
+  <h2 class="neon">STYLE &amp; GARAGE</h2>
+  <div class="stBody scroll">
+    <section class="stCol"><h3>CHARACTER</h3><canvas id="stChar" width="72" height="72"></canvas><div id="stCharOpts"></div></section>
+    <section class="stCol"><h3>RIDE</h3><canvas id="stCar" width="56" height="34"></canvas><div id="stCarOpts"></div></section>
+  </div>
+  <button id="bStBack" class="big">DONE</button>
+</div>
+
+<!-- story scene: apartment / car with a holo-call -->
+<div id="scene" class="screen hidden clear">
+  <button id="bSkip" class="small">SKIP &#9654;&#9654;</button>
+  <div class="sceneHint" id="sceneHint">TAP TO CONTINUE</div>
 </div>
 
 <!-- loadout -->
@@ -86,26 +116,30 @@
 
 <!-- results -->
 <div id="results" class="screen hidden">
-  <h2 class="neon">FLOOR CLEARED</h2>
+  <h2 class="neon">BUILDING CLEARED</h2>
   <div class="resWrap"><div id="resTable"></div><div id="resGrade"></div></div>
+  <div id="resBest"></div>
   <div class="row">
     <button class="big" id="bRetry">RETRY</button>
     <button id="bResLoadout">LOADOUT</button>
-    <button id="bResTitle">TITLE</button>
+    <button id="bResTitle">JOBS</button>
   </div>
 </div>
 
 <div id="rotate"><div>&#10227;</div><p>ROTATE YOUR iPAD<br>TO LANDSCAPE</p></div>
 
-<script src="pixel.js?v=1"></script>
-<script src="audio.js?v=1"></script>
-<script src="input.js?v=1"></script>
-<script src="level.js?v=1"></script>
-<script src="gore.js?v=1"></script>
-<script src="weapons.js?v=1"></script>
-<script src="cyberware.js?v=1"></script>
-<script src="entities.js?v=1"></script>
-<script src="ui.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="pixel.js?v=4"></script>
+<script src="audio.js?v=4"></script>
+<script src="input.js?v=4"></script>
+<script src="level.js?v=4"></script>
+<script src="gore.js?v=4"></script>
+<script src="weapons.js?v=4"></script>
+<script src="cyberware.js?v=4"></script>
+<script src="entities.js?v=4"></script>
+<script src="hacking.js?v=4"></script>
+<script src="devices.js?v=4"></script>
+<script src="story.js?v=4"></script>
+<script src="ui.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

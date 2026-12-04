@@ -1,23 +1,69 @@
 # HOTLINE NC
 
-A brutal top-down neon action game in the browser, in pixel style. New Cascadia, 2089: you get the call and gear up at the ripperdoc, then clear the floor. One hit kills, and so does every one of yours.
+A brutal top-down neon action game in the browser, all pixel art (sprites, gore, light, fonts and UI). New Cascadia, 2089: you get the call and gear up at the ripperdoc, then clear the floor. One hit kills, and so does every one of yours.
 Optimized for **iPad** (landscape, touch). Also playable on desktop with mouse and keyboard.
 
 **Play:** open `index.html` (or host via GitHub Pages). No build step, no dependencies.
 
+## Jobs & story
+Three jobs, unlocked one after another: **Hotel Paradiso** (2 floors) · **Club Neon Vein** (2 floors, dance floor, drones, dogs) ·
+**Kessler Biotech** (3 floors, cameras, turrets, netrunners, boss). Best score and grade per job are saved.
+Before each job you get a holo-call in your apartment, short calls pop up in the corner during the job, and another call plays in the car afterwards.
+Tap / click / Space advances the text, SKIP jumps ahead.
+**Interrogations:** in the hotel and the club there's an informant (suit, "INTERROGATE"). He runs away, a shot or a hit only knocks him down, and a takedown starts the interrogation.
+The informants talk about the Antagonist like a street legend.
+
+**Boss — THE ANTAGONIST:** a full-borg giant cyborg, no organics left. Bullets, blades and knives bounce off his chrome. Abilities (faster when enraged):
+- **Shoulder cannon:** 12-round burst, orange fan telegraph.
+- **Charge:** red line, then a dash that knocks everything over.
+- **Missiles:** 3 homing rockets.
+- **Ground slam:** red ring, shockwave in close range.
+- Calls in drones after each takedown.
+
+Knock him down (melee, door, dash, body throw, or 10 bullet hits) and finish him three times; only RED STORM and PING hacks work on him.
+
+**Red Tempest Deck:** you get it from the Antagonist's chassis (8 RAM, 3 slots).
+It comes with the pre-installed quickhack **RED STORM**: red lightning jumps from the target to every enemy standing close by (up to 8) and fries them.
+
+**Style & Garage** (mission screen):
+- Character: jacket, pants, hair/hood, visor colour.
+- Ride: model (coupe / muscle / van), paint, underglow — shown in the cutscenes.
+
+Saved locally.
+
+**iPad fullscreen:** Safari's fullscreen mode has system swipe gestures that interfere with the sticks, so the game doesn't use it on iPad.
+For real fullscreen: Share → *Add to Home Screen*, then start from the icon.
+
 ## Flow
 1. **Title** → **Ripperdoc**: choose 1 of 3 starting weapons and install cyberware (system load max. 9).
-2. **Test floor**: 9 enemies, doors, glass, corridors. Kill everyone, then **get to the car**.
-3. **Results**: points, combo, time, flexibility, cyberware kills → grade A+ to F.
-Die → restart instantly.
+2. **Floor 1** (lobby, bar, offices): 9 enemies. Clear it, then **take the stairs up**.
+3. **Floor 2** (penthouse): 10 enemies. Clear it, **head back down** — floor 1 still looks the way you left it — and **get to the car**.
+4. **Results**: points, combo, time, flexibility, cyberware kills → grade A+ to F.
+Die → retry only the floor you are on, from the moment you entered it.
+
+## Takedowns
+Knock someone down (fists, thrown weapon, door slam, dash) and attack while standing over them: you pin them to the floor.
+**Bare fists: keep tapping** — every tap is one punch, the face caves in until they stop moving (5 punches, 7 for mercs). Other enemies can still get you while you're busy.
+Katana: one plunge. Pipe: two overhead swings. Loaded gun: one shot. Empty gun: three butt strikes. Scythe Arms: two stabs. Hydraulic Fists: one slam.
 
 ## Weapons
 | Weapon | |
 |---|---|
 | Mono-Katana | Melee, instant kill, cuts through groups (bisect/decapitate) |
 | Viper Smart Pistol | 12 rounds, light homing, loud |
+| Whisper Pistol | 10 rounds, silenced — only enemies right next to you hear it |
 | Breaker Shotgun | 6 shells, spread, shreds bodies, very loud |
-Enemies drop pipes, pistols and SMGs. Anything can be picked up or thrown.
+| Throwing Knives (pickup) | 3 silent throws, one-hit kill |
+| Frag / EMP Grenade (pickup) | 2 each, explode after 1 s. EMP kills drones, shuts down cameras/turrets, strips merc armor, stuns, blinds netrunners |
+Enemies drop pipes, pistols and SMGs. Anything can be picked up or thrown. Unarmed enemies run for guns lying around.
+
+## Stealth
+Melee on an enemy who hasn't spotted you, from behind, is a **silent kill** (+300, SILENT). Bare fists snap the neck.
+Whisper and knife kills on unaware enemies count too. Enemies who spot a body come to investigate; dogs bark and pull others in.
+
+## Body throwing (Hydraulic Fists only)
+Unarmed with Hydraulic Fists: GRAB picks up a knocked-down enemy or a corpse, THROW/ATTACK hurls it.
+Flying bodies knock enemies down, smash through glass and splatter on walls.
 
 ## Cyberware
 | Slot | Implant | Effect |
@@ -25,9 +71,35 @@ Enemies drop pipes, pistols and SMGs. Anything can be picked up or thrown.
 | Nervous | Chrono Core (4) | Active: world at 20 % speed for 3.5 s, you at full speed |
 | Nervous | Reflex Booster (2) | Active: invulnerable dash that knocks enemies down |
 | Arms | Scythe Arms (3) | Unarmed attacks slice; leap attack up to 90 px |
+| Arms | Monowire (3) | Long glowing filament whip, wide arc, cuts several enemies |
 | Arms | Hydraulic Fists (3) | Punches smash bodies into walls, door slams kill, one-hit executions |
 | Optics | Ghost Optics (2) | Sight cones, off-screen markers, stronger homing |
 | Skin | Dermal Plating (2) | Survive one lethal hit per floor |
+
+## Cyberdeck & quickhacks
+Install a deck at the ripperdoc (PARALINE · OVERCLOCK · BLACK ICE: RAM, upload speed, slots) and slot quickhacks into it.
+Press **HACK** (Tab): the world crawls, everyone in range gets a frame. **Tap an enemy**, then tap a quickhack. The upload bar runs over their head; keep line of sight.
+| Quickhack | RAM | Effect |
+|---|---|---|
+| Short Circuit | 3 | Cyberware overload, head pops (strips armor first) |
+| Weapon Glitch | 2 | Gun explodes in their hand and knocks them down; melee weapons get dropped |
+| Optics Reboot | 1 | Blind for 4 s |
+| Berserk | 4 | Attacks their friends for 6 s; their kills count as yours |
+| Ping | 1 | Everyone on the floor visible through walls for 6 s |
+RAM refills by 1 every 3 s.
+
+**Devices** can be hacked too (their actions need no slot, only RAM):
+| Device | Hacks |
+|---|---|
+| Wall camera (sweeping cone, sees you → whole floor on alert) | Loop Feed |
+| Wall turret | Friendly Fire (shoots enemies instead) · Shut Down |
+| Terminal | Lockdown (seals the nearest door for 8 s) · Overload (loud flash, lures enemies) |
+| Vending machine | Detonate (explosion kills anyone close, including you) |
+
+## Enemies
+Thug (pipe) · Ganger (pistol) · Merc (SMG, armor) · Cyber-dog · **Drone** (flies over furniture, dies to anything) ·
+**Heavy** (riot shield blocks everything from the front — flank, slam a door, dash or use Hydraulic Fists) ·
+**Netrunner** (keeps distance and uploads an intrusion: if the red bar fills, your implants and deck go offline for 5 s — hit them, break line of sight or blind them).
 
 ## Controls
 **iPad:** left thumb = move stick, right thumb = aim stick (push to the edge = attack, tap = strike).
@@ -38,11 +110,14 @@ Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, rest
 | File | Contents |
 |---|---|
 | `index.html`, `style.css` | Screens, HUD, touch controls |
-| `pixel.js` | Palette, drawing helpers, all sprites drawn in code |
+| `pixel.js` | Palette, pixel primitives, 3x5 bitmap font, all sprites and animation frames drawn in code |
 | `audio.js` | All sounds and the synthwave loop, generated with Web Audio |
 | `input.js` | Keyboard/mouse and touch twin sticks |
-| `level.js` | ASCII floor map, collision, line of sight, A*, baked floor and light |
+| `level.js` | ASCII floor maps (2 floors), furniture, stairs, collision, line of sight, A*, baked floor and dithered light |
 | `gore.js` | Blood decals, gibs, corpses, fountains, footprints |
 | `weapons.js`, `cyberware.js` | Weapon data, implants and their effects |
 | `entities.js` | Player, enemy AI, doors, bullets, executions |
+| `hacking.js` | Cyberdeck scan mode, tap targeting, uploads, quickhack effects, enemy intrusions |
+| `story.js` | Holo-calls, apartment / car scenes, progress |
+| `devices.js` | Cameras, turrets, terminals, vending machines, explosions |
 | `ui.js`, `game.js` | Menus, HUD, main loop, camera, scoring |
