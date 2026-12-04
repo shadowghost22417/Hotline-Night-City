@@ -40,17 +40,19 @@ function updateCamera(dt){
 // ---------- floors ----------
 // Every floor keeps its own state (blood, bodies, doors, pickups) while you are on another one, Hotline-style.
 // Dying restarts only the floor you are on, from the moment you entered it.
-const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','grenades','cleared','devices'];
+const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','grenades','cleared','devices','secOff'];
 function makeFloor(i){
   const M=curMission(),L=buildLevel(M.floors[i],M);GORE.init(L);
   return{L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
     enemies:L.spawns.map(s=>spawnEnemy(s.type,s.x,s.y)),pickups:L.items.map(it=>({x:it.x,y:it.y,w:newWeapon(it.id),a:rnd(6.28)})),
-    bullets:[],thrown:[],grenades:[],cleared:false,devices:makeDevices(L)}}
+    bullets:[],thrown:[],grenades:[],cleared:false,secOff:false,devices:makeDevices(L)}}
 function useFloor(i){G.fi=i;const F=G.floors[i];for(const k of FKEYS)G[k]=F[k];GORE.restore(F.gore)}
 function stashFloor(){const F=G.floors[G.fi];for(const k of FKEYS)F[k]=G[k];F.gore=GORE.snapshot()}
+// living fighters on this floor (the informant doesn't fight, phantoms aren't there)
+function othersAlive(){return G.enemies.some(e=>!e.dead&&!e.phantom&&e.type!=='informant')}
 function allCleared(){return G.floors.every(F=>F===G.floors[G.fi]?G.cleared:F.cleared)}
 function checkpoint(){const p=G.player;
-  G.ck={fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
+  G.ck={loW:G.loadout.weapon,fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
     score:G.score,kills:G.kills,killTypes:new Set(G.killTypes),implantKills:G.implantKills,maxCombo:G.maxCombo}}
 function resetFx(){G.scan=null;G.uploads=[];G.bolts=[];G.ping=0;G.intrusion=null;G.offline=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
   G.popups=[];G.after=[];G.hurt=[];G.slow=0;SFX.chrono(false)}
@@ -76,6 +78,11 @@ function restartFloor(){
   Object.assign(G,{score:ck.score,kills:ck.kills,killTypes:new Set(ck.killTypes),implantKills:ck.implantKills,maxCombo:ck.maxCombo});
   resetFx();G.cam.x=p.x;G.cam.y=p.y;G.fade={t:.35,mid:true};UI.show(null);UI.hud(true);floorMsg();
 }
+// loadout changed mid-job (death screen / pause): keep every floor, retry this one with the new gear
+function continueWithLoadout(){const ck=G.ck;
+  if(ck.loW!==G.loadout.weapon){ck.weapon=newWeapon(G.loadout.weapon);ck.loW=G.loadout.weapon}
+  const D=deckDef();ck.ram=D?D.ram:0;ck.plates=hasImp('dermal')?1:0;ck.energy=100;
+  restartFloor()}
 // U leads up once this floor is clear and the next one isn't; V leads down once everything above is clear
 function stairActive(s){if(!G.cleared)return false;const n=G.floors.length;
   if(s.up)return G.fi+1<n&&!G.floors[G.fi+1].cleared;
@@ -150,6 +157,9 @@ function update(dt){
     for(const b of G.bolts)b.t-=dt;G.bolts=G.bolts.filter(b=>b.t>0);
     for(const q of G.popups){q.t-=dt;q.y-=dt*14}G.popups=G.popups.filter(q=>q.t>0);
     if(G.combo>0){G.comboT-=wdt;if(G.comboT<=0)G.combo=0}
+    // every fighter down: the building's security gives up (turrets + cameras power off)
+    if(!G.secOff&&!othersAlive()){G.secOff=true;let n=0;for(const d of G.devices)if(!d.dead&&!d.off&&d.side!=='player'&&(d.dtype==='turret'||d.dtype==='camera')){d.off=true;n++;
+      GORE.spark(d.x,d.y,14,PAL.cyan,90);G.popups.push({x:d.x,y:d.y-10,text:'OFFLINE',t:1,col:PAL.cyan})}if(n)SFX.play('chronoEnd')}
     if(!G.cleared&&G.enemies.every(e=>e.dead||e.phantom)){G.cleared=true;SFX.play('clear');G.slow=.9;G.flash=.15;G.flashCol='#ffffff';
       const up=G.fi+1<G.floors.length&&!G.floors[G.fi+1].cleared;
       UI.msg(allCleared()?(G.fi===0?'BUILDING CLEARED · GET TO THE CAR':'BUILDING CLEARED · HEAD BACK DOWN'):up?'FLOOR CLEARED · GO UPSTAIRS':'FLOOR CLEARED · HEAD DOWN',3);
@@ -274,4 +284,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 resize();PROG.load();STYLE.load();loadLoadout();IN.init();UI.init();UI.show('title');
 requestAnimationFrame(frame);
 // debug/test hook
-window.HNC={G,newRun,restartFloor,finishRun,goFloor,IN,startFloor:newRun,CALL,SCENE,PROG};
+window.HNC={G,newRun,restartFloor,continueWithLoadout,finishRun,goFloor,IN,startFloor:newRun,CALL,SCENE,PROG};

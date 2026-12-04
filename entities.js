@@ -223,7 +223,7 @@ function execPlan(p,e){
   return{mode:'tap',style:'punch',n:e.type==='boss'?8:e.type==='merc'?7:5,raise:0,kill:'exec'};
 }
 function startExec(p,e){
-  if(e.type==='informant'&&!e.talked){interrogate(e);return}
+  if(e.type==='informant'&&!e.talked){if(othersAlive()){if(!(G.noTalkT>G.t)){G.noTalkT=G.t+1.2;UI.msg('CLEAR THE FLOOR FIRST',1.2);SFX.play('deny')}return}interrogate(e);return}
   p.exec=Object.assign({e,hits:0,phase:'mount',t:.12,fx:p.x,fy:p.y,fr:'',q:0,cool:0,strikeT:0},execPlan(p,e));
   e.execd=true;e.vx=0;e.vy=0;e.beat=0;p.a=Math.atan2(e.y-p.y,e.x-p.x);p.anim=null;SFX.play('swing');
 }
@@ -631,7 +631,7 @@ function drawEntities(ctx){
     if(e.type==='boss'){drawBossHud(ctx,e);drawBossTele(ctx,e)}
     if(e.type==='informant'&&e.state==='alert'&&Math.sin(G.t*8)>0)drawText(ctx,'!',e.x,e.y-14,'#ffffff',1)}
   for(const e of G.enemies)if(!e.dead&&e.type==='informant'&&e.state==='down'&&!e.talked){const b=Math.round(Math.sin(G.t*6)*2);
-    drawText(ctx,'INTERROGATE',e.x,e.y-20+b,PAL.yellow,1)}
+    const busy=othersAlive();drawText(ctx,busy?'CLEAR FLOOR':'INTERROGATE',e.x,e.y-20+b,busy?'#8d96a3':PAL.yellow,1)}
   for(const e of G.enemies)if(!e.dead&&e.type==='boss'&&e.state==='down')drawBossHud(ctx,e);
   // chrono / dash afterimages: rainbow trail, additive glow
   ctx.globalCompositeOperation='lighter';

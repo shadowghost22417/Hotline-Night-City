@@ -24,12 +24,13 @@ const UI={
     tap('bSkip',()=>CALL.skip());
     $('scene').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();CALL.tap()});
     $('sceneHint').textContent=touch?'TAP TO CONTINUE':'CLICK OR SPACE TO CONTINUE';
-    tap('bGo',()=>{saveLoadout();newRun()});
-    tap('bDeadLoadout',()=>this.openLoadout());
+    tap('bGo',()=>{saveLoadout();if(this._mid&&G.floors&&G.ck){this._mid=false;continueWithLoadout()}else newRun()});
+    // on the death screen the loadout button needs a second tap: an accidental tap used to throw the whole job away
+    tap('bDeadLoadout',()=>{const b=$('bDeadLoadout');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='TAP AGAIN';return}this.openLoadout('mid')});
     $('dead').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();restartFloor()});
     tap('bResume',()=>resume());
     tap('bPRestart',()=>restartFloor());
-    tap('bPLoadout',()=>this.openLoadout());
+    tap('bPLoadout',()=>this.openLoadout('mid'));
     const zl=()=>$('bZoom').textContent='ZOOM: '+ZOOMS[ZOOM].id;zl();tap('bZoom',()=>{setZoom(ZOOM+1);zl()});
     tap('bSound',()=>{SFX.setMuted(!SFX.muted);$('bSound').textContent='SOUND: '+(SFX.muted?'OFF':'ON')});
     tap('bPTitle',()=>{if(G.walk)WALK.stop();G.state='title';this.hud(false);this.show('title')});
@@ -76,7 +77,8 @@ const UI={
       L.appendChild(b)}
     if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Cash first. Questions never."'},
   ending(f){G.state='ending';this.hud(false);this.show('ending');const b=$('bEnd');b.onclick=e=>{e.preventDefault();SFX.init();SFX.play('select');this.openMissions();if(f&&f!==this.openMissions)f()}},
-  openLoadout(){G.state='loadout';this.hud(false);this.show('loadout');this.refreshLoadout()},
+  openLoadout(mid){this._mid=mid==='mid'&&!!(G.floors&&G.ck);G.state='loadout';this.hud(false);this.show('loadout');
+    $('bGo').innerHTML=this._mid?'CONTINUE FLOOR '+(G.ck.fi+1)+' &#9654;':'HIT THE FLOOR &#9654;';this.refreshLoadout()},
   info(name,txt){$('loInfo').innerHTML=`<b>${name}</b><br>${txt}`},
   buildLoadout(){
     const wl=$('loWeapons');wl.innerHTML='';
@@ -164,7 +166,7 @@ const UI={
   msgT:0,
   msg(t,dur=1.5){const m=$('msg');m.textContent=t;m.classList.add('on');this.msgT=dur},
   lowEnergy(){this.msg('LOW ENERGY',.7)},
-  showDead(){$('deadSub').textContent=IN.mode==='touch'?'TAP TO RETRY THIS FLOOR':'PRESS R OR CLICK TO RETRY THIS FLOOR';this.show('dead')},
+  showDead(){const b=$('bDeadLoadout');b.classList.remove('arm');b.textContent='CHANGE LOADOUT';$('deadSub').textContent=IN.mode==='touch'?'TAP TO RETRY THIS FLOOR':'PRESS R OR CLICK TO RETRY THIS FLOOR';this.show('dead')},
   showResults(r){
     $('resTable').innerHTML=r.rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="tot"><span>TOTAL</span><span>${r.total.toLocaleString('en-US')}</span></div>`;
     G.state='results';$('resGrade').textContent=r.grade;$('resBest').textContent=curMission().name+' · BEST '+(r.best||r.total).toLocaleString('en-US')+
