@@ -2,7 +2,7 @@
 // HOTLINE NC — menus, loadout clinic, HUD, results
 const $=id=>document.getElementById(id);
 const UI={
-  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending'],
+  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending','skills'],
   show(id){for(const s of this.screens)$(s).classList.toggle('hidden',s!==id)},
   hud(on){$('hud').classList.toggle('hidden',!on);if(!on){$('hackBar').classList.add('hidden')}$('tbtns').classList.toggle('hidden',!on);document.body.classList.toggle('playing',on);if(!on)IN.reset()},
   init(){
@@ -37,10 +37,12 @@ const UI={
     tap('bRetry',()=>newRun());
     tap('bResLoadout',()=>this.openLoadout());
     tap('bResTitle',()=>{const S=STORY[curMission().id];if(!G.noStory&&S&&S.after&&!PROG.walks[S.after])WALK.start(S.after,()=>this.openMissions());else this.openMissions()});
+    tap('bSkills',()=>this.openSkills());tap('bSkBack',()=>this.openMissions());
+    document.querySelectorAll('#shTabs button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('click');this._shTab=b.dataset.t;$('shInfo').innerHTML='';this.buildShop()}));
     tap('bShop',()=>this.openShop(()=>this.openMissions()));tap('bShopLeave',()=>{const f=this._shopClose;this._shopClose=null;if(f)f()});
     this.buildLoadout();
   },
-  openMissions(){G.state='missions';this.hud(false);this.show('missions');$('bShop').classList.toggle('hidden',!PROG.walks.market);const list=$('msList');list.innerHTML='';
+  openMissions(){G.state='missions';this.hud(false);this.show('missions');$('bShop').classList.toggle('hidden',!PROG.walks.market);const sp=spFree();$('bSkills').textContent=sp>0?`SKILLS (${sp})`:'SKILLS';$('bSkills').classList.toggle('glow',sp>0);const list=$('msList');list.innerHTML='';
     MISSIONS.forEach((M,i)=>{const locked=i>=PROG.unlocked,b=document.createElement('button');b.className='ms'+(locked?' locked':'');
       const best=PROG.best[M.id];
       b.innerHTML=`<span class="msN">${i+1}</span><span class="msB"><span class="msT">${locked?'LOCKED':M.name}</span><span class="msD">${locked?'Finish the previous job first.':M.blurb}</span>
@@ -68,6 +70,15 @@ const UI={
   // Ito's shop: implants and decks for eddies
   openShop(onClose){this._shopClose=onClose;G.state='shop';this.hud(false);this.show('shop');this.buildShop()},
   buildShop(){$('shEd').textContent='EDDIES  €$ '+PROG.eddies.toLocaleString('en-US');const L=$('shList');L.innerHTML='';
+    const tab=this._shTab||'imp';document.querySelectorAll('#shTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.t===tab));
+    if(tab==='mod'){for(const id in MODS){const M=MODS[id],own=hasMod(id),b=document.createElement('button');
+        b.className='card imp'+(own?' sel':'')+(!own&&PROG.eddies<M.price?' locked':'');
+        b.innerHTML=`<img alt="" src="${spriteURL(weaponSprite(M.icon),3)}"><span><span class="cn">${M.name}</span><span class="cs">${own?'FITTED':'€$ '+M.price.toLocaleString('en-US')}</span></span>`;
+        b.addEventListener('click',()=>{SFX.init();$('shInfo').innerHTML=`<b>${M.name}</b><br>${M.desc}`;if(own)return;
+          if(buyMod(id)){SFX.play('select');this.buildShop();$('shInfo').innerHTML=`<b>${M.name}</b> fitted. Works on every matching weapon you pick up.`}
+          else{SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}});
+        L.appendChild(b)}
+      if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Mods fit anything you pick up. Don\'t ask how."';return}
     for(const id in IMPLANTS){const I=IMPLANTS[id];if(I.locked||!I.price)continue;const own=PROG.owns(id),b=document.createElement('button');
       b.className='card imp'+(own?' sel':'')+(!own&&PROG.eddies<I.price?' locked':'');
       b.innerHTML=`<img alt="" src="${spriteURL(implantIcon(id),3)}"><span><span class="cn">${I.name}</span><span class="cs">${own?'OWNED':'€$ '+I.price.toLocaleString('en-US')}</span></span>`;
@@ -76,6 +87,14 @@ const UI={
         else{SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}});
       L.appendChild(b)}
     if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Cash first. Questions never."'},
+  openSkills(){G.state='skills';this.hud(false);this.show('skills');$('skInfo').innerHTML='<b>SKILL POINTS</b><br>Earned from job grades (F/D 1 · C/B 2 · A 3 · A+ 4) and story walks. Unlock each branch top to bottom.';this.buildSkills()},
+  buildSkills(){const T=$('skTree');T.innerHTML='';$('skPts').textContent=`POINTS ${spFree()} / ${spTotal()}`;
+    for(const br of SKILL_TREE){const col=document.createElement('div');col.className='skCol';col.style.setProperty('--c',br.col);col.innerHTML=`<h3 style="color:${br.col}">${br.name}</h3>`;
+      for(const n of br.nodes){const b=document.createElement('button'),own=hasSkill(n.id),can=canLearn(n.id);b.className='skN'+(own?' own':can?' can':' lock');b.textContent=n.name;
+        b.addEventListener('click',e=>{e.preventDefault();SFX.init();$('skInfo').innerHTML=`<b>${n.name}</b><br>${n.desc}`;if(own)return;
+          if(learn(n.id)){SFX.play('select');this.buildSkills();$('skInfo').innerHTML=`<b>${n.name}</b> learned.<br>${n.desc}`}else SFX.play('deny')});
+        col.appendChild(b)}
+      T.appendChild(col)}},
   ending(f){G.state='ending';this.hud(false);this.show('ending');const b=$('bEnd');b.onclick=e=>{e.preventDefault();SFX.init();SFX.play('select');this.openMissions();if(f&&f!==this.openMissions)f()}},
   openLoadout(mid){this._mid=mid==='mid'&&!!(G.floors&&G.ck);G.state='loadout';this.hud(false);this.show('loadout');
     $('bGo').innerHTML=this._mid?'CONTINUE FLOOR '+(G.ck.fi+1)+' &#9654;':'HIT THE FLOOR &#9654;';this.refreshLoadout()},
@@ -136,7 +155,7 @@ const UI={
     this.set('score',PSY.hudLie()?String(Math.floor(Math.random()*1e6)).padStart(6,'0'):G.score.toLocaleString('en-US'));
     const cb=G.combo>1?G.combo+'x COMBO':'';if(cb!==this._c.combo){this.set('combo',cb);if(cb){const c=$('combo');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
     const W=curDef(p);this.set('wName',W.name);
-    this.set('wAmmo',W.kind==='gun'?`${p.weapon.ammo} / ${W.ammo}`:W.kind==='throw'?'x '+p.weapon.ammo:p.weapon?'MELEE':'—');
+    this.set('wAmmo',W.kind==='gun'?(p.weapon2?`${p.weapon.ammo} + ${p.weapon2.ammo}`:`${p.weapon.ammo} / ${W.ammo}`):W.kind==='throw'?'x '+p.weapon.ammo:p.weapon?'MELEE':'—');
     const nid=G.loadout.imp.nervous;this.set('impName',nid?IMPLANTS[nid].name+(G.chrono>0?' ▶':''):'NO ACTIVE IMPLANT');
     const en=$('energy');en.style.width=Math.round(p.energy)+'%';en.classList.toggle('low',!!nid&&p.energy<IMPLANTS[nid].energy);
     const pas=[];const i=G.loadout.imp;if(i.arms)pas.push(IMPLANTS[i.arms].name);if(i.optics)pas.push(IMPLANTS[i.optics].name);if(i.skin)pas.push('PLATING '+(p.plates?'●':'○'));

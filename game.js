@@ -61,7 +61,7 @@ function stashFloor(){const F=G.floors[G.fi];for(const k of FKEYS)F[k]=G[k];F.go
 function othersAlive(){return G.enemies.some(e=>!e.dead&&!e.phantom&&e.type!=='informant')}
 function allCleared(){return G.floors.every(F=>F===G.floors[G.fi]?G.cleared:F.cleared)}
 function checkpoint(){const p=G.player;
-  G.ck={loW:G.loadout.weapon,fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
+  G.ck={loW:G.loadout.weapon,fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,weapon2:p.weapon2?{...p.weapon2}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
     score:G.score,kills:G.kills,killTypes:new Set(G.killTypes),implantKills:G.implantKills,maxCombo:G.maxCombo}}
 function resetFx(){G.scan=null;G.uploads=[];G.bolts=[];G.ping=0;G.intrusion=null;G.offline=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
   G.popups=[];G.after=[];G.hurt=[];G.slow=0;SFX.chrono(false)}
@@ -70,6 +70,7 @@ function floorMsg(){const n=G.floors.length;
   else UI.msg('FLOOR '+(G.fi+1)+' · '+(G.fi===n-1&&n>1?'TOP FLOOR':'KILL THEM ALL'),2)}
 function newRun(){
   if(G.walk)WALK.stop();
+  modCache={};WALL_RANGE=hasSkill('reach')?110:WALL_RANGE0;
   G.floors=curMission().floors.map((_,i)=>makeFloor(i));useFloor(0);G.called={};CALL.cur=null;
   G.player=newPlayer(G.L.start.x,G.L.start.y,newWeapon(G.loadout.weapon));
   const SM=STORY[curMission().id]||{};G.psy=SM.psy||0;PSY.ep=null;PSY.wh=null;PSY.next=rnd(6,12);PSY.floor();
@@ -83,7 +84,7 @@ function restartFloor(){
   if(!G.floors||!G.ck)return newRun();
   const ck=G.ck;if(ck.keep)stashFloor();else G.floors[ck.fi]=makeFloor(ck.fi);
   useFloor(ck.fi);PSY.floor();G.bullets=[];G.thrown=[];G.grenades=[];if(G.trails[ck.fi]&&!ck.keep){G.trails[ck.fi]=[];G.killMarks[ck.fi]=[]}
-  const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.plates=ck.plates;p.energy=ck.energy;p.ram=ck.ram;
+  const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.weapon2=ck.weapon2?{...ck.weapon2}:null;p.plates=ck.plates;p.energy=ck.energy;p.ram=ck.ram;
   Object.assign(G,{score:ck.score,kills:ck.kills,killTypes:new Set(ck.killTypes),implantKills:ck.implantKills,maxCombo:ck.maxCombo});
   resetFx();G.cam.x=p.x;G.cam.y=p.y;G.fade={t:.35,mid:true};UI.show(null);UI.hud(true);floorMsg();
 }
@@ -100,7 +101,7 @@ function stairsActive(){return G.L.stairs.some(stairActive)}
 function goFloor(to){
   if(G.fade)return;SFX.play('door');const from=G.fi;
   G.fade={t:0,mid:false,fn:()=>{
-    const p=G.player;dropCarry(p);stashFloor();useFloor(to);G.bullets=[];G.thrown=[];G.grenades=[];
+    const p=G.player;dropCarry(p);if(p.shield){p.shield.e.held=false;p.shield.e.state='alert';p.shield=null}stashFloor();useFloor(to);G.bullets=[];G.thrown=[];G.grenades=[];
     const st=G.L.stairs.find(s=>s.up===(to<from))||G.L.stairs[0];
     p.x=st.arrive.x;p.y=st.arrive.y;p.a=Math.atan2(p.y-st.y,p.x-st.x);p.exec=null;p.anim=null;p.dashT=0;
     p.plates=hasImp('dermal')?1:0;   // fresh plating each floor

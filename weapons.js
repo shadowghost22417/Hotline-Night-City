@@ -35,6 +35,6 @@ const UNARMED={
   hfists:{id:'hfists',name:'HYDRAULIC FISTS',kind:'melee',range:17,arc:1.5,rate:.34,kill:'smash',exec:1,pose:'hfist',implant:true},
 };
 const START_WEAPONS=['katana','pistol','whisper','shotgun','revolver'];
-function newWeapon(id){return{id,ammo:WEAPONS[id].ammo??null}}
+function newWeapon(id){const W=typeof modded==='function'&&typeof PROG!=='undefined'&&PROG.mods?modded(id):WEAPONS[id];return{id,ammo:W.ammo??null}}
 function unarmedDef(){const a=G.loadout.imp.arms;return a==='scythe'?UNARMED.blades:a==='hydraulic'?UNARMED.hfists:a==='monowire'?UNARMED.wire:UNARMED.fists}
-function curDef(p){return p.weapon?WEAPONS[p.weapon.id]:unarmedDef()}
+function curDef(p){return p.weapon?modded(p.weapon.id):unarmedDef()}

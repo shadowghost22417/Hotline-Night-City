@@ -67,7 +67,7 @@ function updatePlayer(dt){
   if(p.dashT>0){
     p.dashT-=dt;vx=p.dvx;vy=p.dvy;if(!p.leapHit)dashHits(p);
     if(p.dashT<=0&&p.leapHit){p.leapHit=false;p.cd=0;meleeSwing(p,curDef(p))}
-  }else{const sp=PSPEED*(p.carry?.72:1);vx=mv.x*sp;vy=mv.y*sp}
+  }else{const sp=PSPEED*(p.carry?.72:p.shield?.75:1);vx=mv.x*sp;vy=mv.y*sp}
   const ox=p.x,oy=p.y;moveEnt(p,dt,vx,vy,true);
   const d=Math.hypot(p.x-ox,p.y-oy);p.walk+=d*.38;p.moving=d>.05;if(p.moving)p.ma=Math.atan2(p.y-oy,p.x-ox);
   footprints(p,d);
@@ -75,7 +75,8 @@ function updatePlayer(dt){
   if(p.carry)holdCarry(p);
   if(IN.take('exe')&&!p.carry){const dn=findDowned(p);if(dn)startExec(p,dn)}
   if(IN.take('atk')||IN.held.atk&&!p.carry||IN.aim.fire)attack(p);
-  if(IN.take('thr')){if(!tryCarry(p)&&!tryPickup(p))throwWeapon(p)}
+  if(IN.take('thr')){if(p.shield){throwShield(p)}else if(!tryShield(p)&&!tryCarry(p)&&!tryPickup(p))throwWeapon(p)}
+  if(p.shield)holdShield(p);
   if(IN.take('imp'))useImplant(p);
   checkExits(p);
 }
@@ -95,10 +96,12 @@ function attack(p){
   if(p.cd>0||p.dashT>0)return;
   if(IN.mode==='touch'&&!IN.aim.active)p.a=assistAim(p,p.a,1.1,110);
   if(p.carry){throwCarry(p);return}
+  if(p.shield&&!(p.weapon&&GUNS_1H.includes(p.weapon.id))){throwShield(p);return}
   const down=findDowned(p);
   if(down&&!enemyInReach(p)){startExec(p,down);return}
   const W=curDef(p);
   if(W.kind==='gun'){
+    if(p.weapon2&&p.weapon2.ammo>0){const w=p.weapon;p.weapon=p.weapon2;p.weapon2=w}   // dual wield: guns take turns
     if(p.weapon.ammo>0){if(W.charge){p.chargeT=W.charge;p.cd=W.charge+.05;SFX.play('chrono');GORE.spark(p.x+Math.cos(p.a)*14,p.y+Math.sin(p.a)*14,6,PAL.cyan,40)}else fireGun(p,W)}
     else{SFX.play('empty');p.cd=.3;p.swingT=.16;p.swingDir*=-1;p.anim={k:'bash',t:.16,dur:.16};meleeHit(p,{range:16,arc:1.4,kill:'knock'})}
     return}
@@ -117,7 +120,7 @@ function meleeSwing(p,W){p.cd=W.rate;p.swingT=.16;p.swingDir*=-1;p.anim={k:W.pos
 function meleeHit(p,W){
   const hits=[];
   for(const e of G.enemies){
-    if(e.dead)continue;if(e.state==='down'&&W.kill==='knock')continue;
+    if(e.dead||e.held)continue;if(e.state==='down'&&W.kill==='knock')continue;
     const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>W.range+e.r)continue;
     const ea=Math.atan2(e.y-p.y,e.x-p.x);if(angDiff(p.a,ea)>W.arc/2&&d>e.r+5)continue;
     if(!los(G.L,G.doors,p.x,p.y,e.x,e.y))continue;hits.push({e,d,ea})}
@@ -126,16 +129,18 @@ function meleeHit(p,W){
   for(const h of list){const e=h.e,silent=e.state!=='alert'&&e.state!=='down'&&!e.fly&&angDiff(e.a,h.ea)<1.1;
     if(silent&&W.kill==='knock'&&!W.zap){ // bare hands from behind: neck snap
       p.anim={k:'snap',t:.3,dur:.3};p.cd=.35;SFX.play('snap');killEnemy(e,'snap',h.ea,{silent:true});continue}
-    hitEnemy(e,W.kill,h.ea,{implant:!!W.implant,silent,zap:!!W.zap})}
+    if(hasSkill('counter')&&e.windup>0&&e.state!=='down'){e.armor=0;e.windup=0;G.popups.push({x:e.x,y:e.y-14,text:'PARRY',t:.8,col:PAL.yellow});G.slow=Math.max(G.slow,.3);SFX.play('clank')}
+    hitEnemy(e,W.kill,h.ea,{implant:!!W.implant,silent,zap:!!W.zap});
+    if(e.dead&&hasSkill('bloodlust')){p.dashCd=Math.min(p.dashCd,0);p.energy=Math.min(100,p.energy+8)}}
   if(W.id==='chainblade'&&list.length){SFX.play('slice');for(const h of list)if(h.e.dead){GORE.blood(h.e.x,h.e.y,p.a,2.4,50,220);GORE.splat(h.e.x,h.e.y,p.a,1.3)}}
   if(list.length){G.hitstop=Math.max(G.hitstop,.045);G.shake+=2}
 }
 function fireGun(p,W,charged){
-  p.weapon.ammo--;p.cd=W.rate;if(charged){G.shake+=6;G.flash=.12;G.flashCol='#9fe8f2'}
+  W=curDef(p);p.weapon.ammo--;p.cd=W.rate*(p.weapon2?.6:1);const calm=hasSkill('deadeye')&&G.t-(p.lastShot||-9)>1;p.lastShot=G.t;if(charged){G.shake+=6;G.flash=.12;G.flashCol='#9fe8f2'}
   const ml=W.pose==='long'?16:12,mx=p.x+Math.cos(p.a)*ml,my=p.y+Math.sin(p.a)*ml;
   for(let i=0;i<W.pellets;i++){const a=p.a+(Math.random()-.5)*W.spread,s=W.speed*rnd(.85,1.1);
     G.bullets.push({x:mx,y:my,vx:Math.cos(a)*s,vy:Math.sin(a)*s,owner:'p',life:W.life*rnd(.85,1.1),kill:W.kill,
-      homing:(W.homing||0)*(hasImp('ghost')?2.6:1)+(hasImp('ghost')?1.2:0),pierce:W.pierce||0,heavy:!!W.heavy,wall:W.wall||0,pin:!!W.pin,kk:W.kk,rail:W.id==='rail',bolt:W.id==='bolt'})}
+      homing:(W.homing||0)*(hasImp('ghost')?2.6:1)+(hasImp('ghost')?1.2:0),pierce:W.pierce||0,heavy:!!W.heavy||calm,ric:hasSkill('ricochet')&&GUNS_1H.includes(W.id)?1:0,wall:W.wall||0,pin:!!W.pin,kk:W.kk,rail:W.id==='rail',bolt:W.id==='bolt'})}
   if(W.silent){for(const b of G.bullets.slice(-W.pellets))b.silent=true;GORE.spark(mx,my,2,'#c8cdd4',50)}
   else{GORE.flash(mx,my,16,'rgba(255,230,140,.9)');GORE.muzzle(mx,my,p.a,W.id==='shotgun');GORE.spark(mx,my,4,PAL.yellow,90)}
   if(!W.pin&&!W.charge)GORE.casing(p.x+Math.cos(p.a)*4,p.y+Math.sin(p.a)*4,p.a,W.id==='shotgun');const big=W.id==='shotgun'||W.id==='revolver'||W.id==='rail';p.anim={k:'shoot',t:big?.16:.09,dur:big?.16:.09};
@@ -145,7 +150,7 @@ function fireGun(p,W,charged){
 function throwWeapon(p){
   if(!p.weapon)return;const a=p.a;
   G.thrown.push({x:p.x+Math.cos(a)*6,y:p.y+Math.sin(a)*6,vx:Math.cos(a)*360,vy:Math.sin(a)*360,w:p.weapon,a,va:26,t:0,live:true});
-  p.weapon=null;p.cd=.15;p.anim={k:'throw',t:.2,dur:.2};SFX.play('throw');
+  p.weapon=p.weapon2||null;p.weapon2=null;p.cd=.15;p.anim={k:'throw',t:.2,dur:.2};SFX.play('throw');
 }
 function throwProj(p,W){
   p.weapon.ammo--;p.cd=W.rate;p.anim={k:'throw',t:.2,dur:.2};SFX.play('throw');
@@ -153,6 +158,19 @@ function throwProj(p,W){
   if(W.proj==='knife')G.bullets.push({x,y,vx:Math.cos(a)*430,vy:Math.sin(a)*430,owner:'p',life:.55,kill:'stab',knife:true,silent:true,homing:.8});
   else G.grenades.push({x,y,vx:Math.cos(a)*260,vy:Math.sin(a)*260,z:4,vz:70,t:0,kind:W.proj,a:0});
   if(p.weapon.ammo<=0)p.weapon=null}
+// HUMAN SHIELD (skill): grab someone who hasn't clocked you (or is stunned) and hold him between you and the guns
+function tryShield(p){if(!hasSkill('shield')||p.carry||p.shield||(p.weapon&&!GUNS_1H.includes(p.weapon.id)))return false;
+  let best=null,bd=17;for(const e of G.enemies){if(e.dead||e.held||e.state==='down'||e.fly||e.phantom||['dog','boss','heavy','informant'].includes(e.type))continue;
+    const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>bd)continue;const behind=angDiff(e.a,Math.atan2(e.y-p.y,e.x-p.x))<1.3;
+    if(e.state==='alert'&&!(e.stun>0)&&!behind)continue;bd=d;best=e}
+  if(!best)return false;best.held=true;best.state='held';best.vx=best.vy=0;best.windup=0;p.shield={e:best,hp:3};
+  p.anim={k:'grab',t:.16,dur:.16};SFX.play('punch');G.popups.push({x:best.x,y:best.y-14,text:'SHIELD',t:.8,col:PAL.pink});return true}
+function holdShield(p){const e=p.shield.e;if(e.dead){p.shield=null;return}e.x=p.x+Math.cos(p.a)*10;e.y=p.y+Math.sin(p.a)*10;e.a=p.a;e.vx=e.vy=0}
+function shieldHit(p,ang){const S=p.shield,e=S.e;GORE.blood(e.x,e.y,ang,1,14,120);SFX.play('splat');G.shake+=2;
+  if(--S.hp<=0){p.shield=null;e.held=false;killEnemy(e,'shot',ang,{})}}
+function throwShield(p){const S=p.shield,e=S.e,a=p.a;p.shield=null;e.held=false;e.state='alert';knockdown(e,a);e.vx=Math.cos(a)*260;e.vy=Math.sin(a)*260;
+  for(const o of G.enemies)if(o!==e&&!o.dead&&o.state!=='down'&&!o.fly&&Math.hypot(o.x-e.x-Math.cos(a)*14,o.y-e.y-Math.sin(a)*14)<16)knockdown(o,a);
+  p.cd=.3;p.anim={k:'shove',t:.2,dur:.2};SFX.play('throw');G.shake+=3}
 // Hydraulic Fists only: pick up a downed (alive) enemy or a corpse and hurl it
 function tryCarry(p){
   if(p.carry){throwCarry(p);return true}
@@ -206,7 +224,10 @@ function empBlast(x,y,r){
   for(const d of G.devices)if(!d.dead&&(d.dtype==='camera'||d.dtype==='turret')&&Math.hypot(d.x-x,d.y-y)<r){d.off=true;GORE.spark(d.x,d.y,14,PAL.cyan,100)}}
 function tryPickup(p){
   let best=-1,bd=18;G.pickups.forEach((k,i)=>{if(k.bolt)return;const d=Math.hypot(k.x-p.x,k.y-p.y);if(d<bd){bd=d;best=i}});
-  if(best<0)return false;const k=G.pickups.splice(best,1)[0],old=p.weapon;p.weapon=k.w;
+  if(best<0)return false;
+  if(hasSkill('dual')&&!p.weapon2&&p.weapon&&GUNS_1H.includes(p.weapon.id)&&GUNS_1H.includes(G.pickups[best].w.id)){p.weapon2=G.pickups.splice(best,1)[0].w;
+    p.anim={k:'grab',t:.16,dur:.16};SFX.play('pickup');G.popups.push({x:p.x,y:p.y-14,text:'DUAL',t:.8,col:PAL.yellow});return true}
+  const k=G.pickups.splice(best,1)[0],old=p.weapon;p.weapon=k.w;
   if(old)G.pickups.push({x:p.x+rnd(-3,3),y:p.y+rnd(-3,3),w:old,a:rnd(6.28)});
   p.anim={k:'grab',t:.16,dur:.16};SFX.play('pickup');return true}
 function dashHits(p){
@@ -231,7 +252,8 @@ function execPlan(p,e){
 }
 function startExec(p,e){
   if(e.type==='informant'&&!e.talked){if(othersAlive()){if(!(G.noTalkT>G.t)){G.noTalkT=G.t+1.2;UI.msg('CLEAR THE FLOOR FIRST',1.2);SFX.play('deny')}return}interrogate(e);return}
-  p.exec=Object.assign({e,hits:0,phase:'mount',t:.12,fx:p.x,fy:p.y,fr:'',q:0,cool:0,strikeT:0},execPlan(p,e));
+  const plan=execPlan(p,e);if(hasSkill('irongrip')){plan.raise*=.6;if(plan.mode==='tap')plan.n=Math.max(2,plan.n-2)}
+  p.exec=Object.assign({e,hits:0,phase:'mount',t:.12,fx:p.x,fy:p.y,fr:'',q:0,cool:0,strikeT:0},plan);
   e.execd=true;e.vx=0;e.vy=0;e.beat=0;p.a=Math.atan2(e.y-p.y,e.x-p.x);p.anim=null;SFX.play('swing');
 }
 function mountPos(e){return{x:e.x+Math.cos(e.downA)*2,y:e.y+Math.sin(e.downA)*2}}
@@ -305,6 +327,8 @@ function killPlayer(kind,ang){
   const k=kind==='shot'?(Math.random()<.4?'decap':'shot'):kind==='bite'?'bite':kind==='smash'?'smash':'blunt';
   corpseFX(p.x,p.y,k,ang,'player');
   if(p.weapon){G.pickups.push({x:p.x,y:p.y,w:p.weapon,a:rnd(6.28)});p.weapon=null}
+  if(p.weapon2){G.pickups.push({x:p.x+4,y:p.y,w:p.weapon2,a:rnd(6.28)});p.weapon2=null}
+  if(p.shield){const e=p.shield.e;p.shield=null;e.held=false;knockdown(e,ang)}
   G.hitstop=.1;G.shake+=9;G.flash=.45;G.flashCol='#ff2340';G.glitch=.3;SFX.play('death');
   G.state='dead';G.deadT=0;if(G.chrono>0){G.chrono=0;SFX.chrono(false)}
 }
@@ -428,7 +452,7 @@ function enemyShoot(e,spread){
 function updateEnemies(dt){
   const p=G.player;
   for(const e of G.enemies){
-    if(e.dead)continue;
+    if(e.dead||e.held)continue;
     if(e.recoil>0)e.recoil-=dt;if(e.getT>0)e.getT-=dt;if(e.barkT>0)e.barkT-=dt;
     if(e.state==='down'){slide(e,dt);if(e.fallT>0)e.fallT-=dt;if(!e.execd){e.downT-=dt;if(e.downT<=0){e.state='alert';e.aimT=.4;e.stun=.3;e.getT=.3}}continue}
     if(e.stun>0){e.stun-=dt;slide(e,dt);continue}
@@ -534,15 +558,17 @@ function updateBullets(dt){
       const px=b.x,py=b.y;b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;
       const tx=Math.floor(b.x/TS),ty=Math.floor(b.y/TS),v=tileAt(L,tx,ty);
       if(v===1){const k=tx+','+ty;if(b.passed&&b.passed.has(k)){}
+        else if(b.ric>0){b.ric--;const hx=tileAt(L,Math.floor(b.x/TS),Math.floor(py/TS))===1;if(hx)b.vx=-b.vx;else b.vy=-b.vy;b.x=px;b.y=py;GORE.spark(px,py,6,'#ffd27a',80);SFX.play('clank');break}
         else if(b.wall>0){b.wall--;(b.passed=b.passed||new Set()).add(k);GORE.spark(px,py,10,PAL.cyan,120)}
         else{GORE.spark(px,py,5,'#ffd27a',80);if(b.bolt)dropBolt(px,py);b.dead=1;break}}
       if(v===2)breakGlass(tx,ty,b.vx,b.vy);
       if(!b.rail&&hitDoor(G.doors,px,py,b.x,b.y)){GORE.spark(px,py,4,'#ffd27a',60);if(b.bolt)dropBolt(px,py);b.dead=1;break}
-      if(b.owner==='p'||b.owner==='b'){for(const e of G.enemies){if(e.dead||e===b.src||(b.hitSet&&b.hitSet.has(e)))continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){
+      if(b.owner==='p'||b.owner==='b'){for(const e of G.enemies){if(e.dead||e===b.src||e.held||(b.hitSet&&b.hitSet.has(e)))continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){
         const nb=GORE.bodies.length;hitEnemy(e,b.kill,ang,b.owner==='b'?{berserk:true,kk:b.kk}:{silent:!!b.silent&&e.state!=='alert',heavy:b.heavy,kk:b.kk});
         if(b.pin&&e.dead)pinBody(nb,ang);
         if(b.pierce>0){b.pierce--;(b.hitSet=b.hitSet||new Set()).add(e);GORE.spark(b.x,b.y,6,'#ff2340',90);continue}
         if(b.bolt)dropBolt(b.x,b.y);b.dead=1;break}}}
+      else if(p.shield&&!b.phantom&&Math.hypot(p.shield.e.x-b.x,p.shield.e.y-b.y)<p.shield.e.r+1.5){shieldHit(p,ang);b.dead=1;break}
       else if(p.alive&&Math.hypot(p.x-b.x,p.y-b.y)<p.r+1){if(b.phantom){PSY.hit(ang);b.dead=1;break}const r=hurtPlayer('shot',ang);if(r!=='inv')b.dead=1}
     }
   }
@@ -588,7 +614,8 @@ function drawChar(ctx,e,type,pose,wid,o){
   ctx.save();ctx.translate(Math.round(e.x+ca*off),Math.round(e.y+sa*off));ctx.rotate(e.a+(o.twist||0));if(o.sc)ctx.scale(o.sc,o.sc);
   ctx.drawImage(charSprite(type,pose==='dog'?'dog':pose,o.fr||''),-12,-12);
   if(wid&&HOLD[pose]){const Hd=HOLD[pose],s=weaponSprite(wid),g=WSPR[wid];
-    ctx.save();ctx.translate(Hd.x,Hd.y);ctx.rotate(o.wa||0);if(o.wsx)ctx.scale(o.wsx,1);ctx.drawImage(s,-g.gx,-g.gy);ctx.restore()}
+    ctx.save();ctx.translate(Hd.x,Hd.y);ctx.rotate(o.wa||0);if(o.wsx)ctx.scale(o.wsx,1);ctx.drawImage(s,-g.gx,-g.gy);ctx.restore();
+    if(e===G.player&&e.weapon2){const s2=weaponSprite(e.weapon2.id),g2=WSPR[e.weapon2.id];ctx.drawImage(s2,Hd.x-g2.gx-1,Hd.y-g2.gy-5)}}
   ctx.restore();
   if(o.arc){const A=o.arc;ctx.globalAlpha=.75;ctx.fillStyle=A.col;
     for(let t=A.a0;A.a1>A.a0?t<=A.a1:t>=A.a1;t+=A.a1>A.a0?.09:-.09){const k=Math.abs(t-A.a0)/Math.max(.01,Math.abs(A.a1-A.a0));
@@ -635,6 +662,7 @@ function drawDowned(ctx,e){
     for(let i=0;i<3;i++){const a=G.t*5+i*2.1;ctx.fillRect(Math.round(hx+Math.cos(a)*6),Math.round(hy+Math.sin(a)*3)-2,1,1)}}}
 function drawEntities(ctx){
   const p=G.player;
+  if(p&&p.alive&&p.weapon&&curDef(p).laser&&!p.exec){ctx.globalAlpha=.35+Math.sin(G.t*9)*.1;pline(ctx,p.x+Math.cos(p.a)*12,p.y+Math.sin(p.a)*12,p.x+Math.cos(p.a)*140,p.y+Math.sin(p.a)*140,'#ff2340');ctx.globalAlpha=1}
   if(p&&p.chargeT>0){const k=1-p.chargeT/.35;ctx.globalAlpha=.3+k*.6;pline(ctx,p.x+Math.cos(p.a)*12,p.y+Math.sin(p.a)*12,p.x+Math.cos(p.a)*(12+260*k),p.y+Math.sin(p.a)*(12+260*k),PAL.cyan);ctx.globalAlpha=1}
   for(const k of G.pickups){const s=weaponSprite(k.w.id);drawRot(ctx,s,k.x,k.y,k.a,s.width/2,s.height/2);
     if(Math.sin(G.t*6)>.2)drawRot(ctx,tint(s,'#ffffff'),k.x,k.y,k.a,s.width/2,s.height/2)}

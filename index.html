@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -61,7 +61,7 @@
 <div id="missions" class="screen hidden">
   <h2 class="neon">PICK A JOB</h2>
   <div id="msList"></div>
-  <div class="row"><button id="bMsBack" class="small">BACK</button><button id="bStyle" class="small">STYLE &amp; GARAGE</button><button id="bShop" class="small hidden">ITO PARTS</button></div>
+  <div class="row"><button id="bMsBack" class="small">BACK</button><button id="bStyle" class="small">STYLE &amp; GARAGE</button><button id="bShop" class="small hidden">ITO PARTS</button><button id="bSkills" class="small">SKILLS</button></div>
 </div>
 
 <!-- character & car customization -->
@@ -108,9 +108,19 @@
 <div id="shop" class="screen hidden">
   <h2 class="neon">ITO PARTS</h2>
   <div id="shEd"></div>
+  <div class="row" id="shTabs"><button class="small sel" data-t="imp">IMPLANTS + DECKS</button><button class="small" data-t="mod">WEAPON MODS</button></div>
   <div id="shList"></div>
   <div id="shInfo"></div>
   <button id="bShopLeave" class="small">LEAVE</button>
+</div>
+
+<!-- skill tree -->
+<div id="skills" class="screen hidden">
+  <h2 class="neon">SKILL TREE</h2>
+  <div id="skPts"></div>
+  <div id="skTree"></div>
+  <div id="skInfo"></div>
+  <button id="bSkBack" class="small">BACK</button>
 </div>
 
 <!-- ending -->
@@ -158,25 +168,26 @@
 
 <script>
 // self-update: home-screen apps and Pages cache index.html; if a newer build exists, reload past the cache
-window.HNC_VER='10';
+window.HNC_VER='11';
 try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(v&&v!==window.HNC_VER&&new URLSearchParams(location.search).get('u')!==v)location.replace(location.pathname+'?u='+v)}).catch(()=>{})}catch(_){}
 </script>
-<script src="pixel.js?v=10"></script>
-<script src="audio.js?v=10"></script>
-<script src="input.js?v=10"></script>
-<script src="level.js?v=10"></script>
-<script src="gore.js?v=10"></script>
-<script src="weapons.js?v=10"></script>
-<script src="cyberware.js?v=10"></script>
-<script src="entities.js?v=10"></script>
-<script src="hacking.js?v=10"></script>
-<script src="devices.js?v=10"></script>
-<script src="breach.js?v=10"></script>
-<script src="psycho.js?v=10"></script>
-<script src="walk.js?v=10"></script>
-<script src="story.js?v=10"></script>
-<script src="ui.js?v=10"></script>
-<script src="game.js?v=10"></script>
+<script src="pixel.js?v=11"></script>
+<script src="audio.js?v=11"></script>
+<script src="input.js?v=11"></script>
+<script src="level.js?v=11"></script>
+<script src="gore.js?v=11"></script>
+<script src="weapons.js?v=11"></script>
+<script src="skills.js?v=11"></script>
+<script src="cyberware.js?v=11"></script>
+<script src="entities.js?v=11"></script>
+<script src="hacking.js?v=11"></script>
+<script src="devices.js?v=11"></script>
+<script src="breach.js?v=11"></script>
+<script src="psycho.js?v=11"></script>
+<script src="walk.js?v=11"></script>
+<script src="story.js?v=11"></script>
+<script src="ui.js?v=11"></script>
+<script src="game.js?v=11"></script>
 </body>
 </html>

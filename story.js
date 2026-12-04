@@ -67,12 +67,12 @@ const STORY={
 
 // ---------- progress ----------
 const START_OWNED=['chrono','reflex','scythe','dermal','paraline'];
-const PROG={unlocked:1,best:{},grade:{},deck:false,eddies:0,owned:START_OWNED.slice(),walks:{},blockers:false,
+const PROG={unlocked:1,best:{},grade:{},deck:false,eddies:0,owned:START_OWNED.slice(),walks:{},blockers:false,mods:[],skills:[],
   load(){try{const s=JSON.parse(localStorage.getItem('hnc_progress'));if(s){this.unlocked=Math.max(1,Math.min(MISSIONS.length,s.unlocked|0));this.best=s.best||{};this.grade=s.grade||{};this.deck=!!s.deck;
-    this.eddies=s.eddies|0;this.walks=s.walks||{};this.blockers=!!s.blockers;
+    this.eddies=s.eddies|0;this.walks=s.walks||{};this.blockers=!!s.blockers;this.mods=Array.isArray(s.mods)?s.mods:[];this.skills=Array.isArray(s.skills)?s.skills:[];
     // saves from before the shop existed keep everything they already had
     this.owned=Array.isArray(s.owned)?s.owned:this.unlocked>1?Object.keys(IMPLANTS).filter(k=>!IMPLANTS[k].locked):START_OWNED.slice()}}catch(_){}},
-  save(){try{localStorage.setItem('hnc_progress',JSON.stringify({unlocked:this.unlocked,best:this.best,grade:this.grade,deck:this.deck,eddies:this.eddies,owned:this.owned,walks:this.walks,blockers:this.blockers}))}catch(_){}},
+  save(){try{localStorage.setItem('hnc_progress',JSON.stringify({unlocked:this.unlocked,best:this.best,grade:this.grade,deck:this.deck,eddies:this.eddies,owned:this.owned,walks:this.walks,blockers:this.blockers,mods:this.mods,skills:this.skills}))}catch(_){}},
   owns(id){const I=IMPLANTS[id];return I.locked?this.deck:this.owned.includes(id)},
   buy(id){const I=IMPLANTS[id];if(this.owns(id)||this.eddies<I.price)return false;this.eddies-=I.price;this.owned.push(id);this.save();return true},
   unlockDeck(){if(this.deck)return false;this.deck=true;this.save();return true},
