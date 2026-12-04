@@ -101,6 +101,10 @@ function drawDevices(c){
     if(d.dtype==='camera'){
       if(!d.off&&!d.dead){const col=d.alarmT>0?'rgba(255,35,64,.2)':'rgba(255,228,77,.12)';drawRot(c,coneSprite(120,.5,col,col.replace(/[\d.]+\)$/,'.4)')),d.x,d.y,d.a,120,120)}
       drawRot(c,devSprite('camera',d.off?'off':''),d.x,d.y,d.a,2,4)}
-    if(d.dtype==='turret')drawRot(c,devSprite('turret',d.off?'off':d.side),d.x,d.y,d.a,5,6);
+    if(d.dtype==='turret'){
+      if(d.side==='player'&&!d.off&&!d.dead){ // hacked: green ring + laser sight so you can see it's on your side
+        c.strokeStyle='rgba(125,255,106,.55)';c.lineWidth=1;c.beginPath();c.arc(d.x,d.y,9+Math.sin(G.t*5),0,6.283);c.stroke();
+        c.strokeStyle='rgba(125,255,106,.35)';c.beginPath();c.moveTo(d.x+Math.cos(d.a)*8,d.y+Math.sin(d.a)*8);c.lineTo(d.x+Math.cos(d.a)*90,d.y+Math.sin(d.a)*90);c.stroke()}
+      drawRot(c,devSprite('turret',d.off?'off':d.side),d.x,d.y,d.a,5,6)}
   }
 }

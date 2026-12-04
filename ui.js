@@ -2,7 +2,7 @@
 // HOTLINE NC — menus, loadout clinic, HUD, results
 const $=id=>document.getElementById(id);
 const UI={
-  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending'],
+  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending','skills'],
   show(id){for(const s of this.screens)$(s).classList.toggle('hidden',s!==id)},
   hud(on){$('hud').classList.toggle('hidden',!on);if(!on){$('hackBar').classList.add('hidden')}$('tbtns').classList.toggle('hidden',!on);document.body.classList.toggle('playing',on);if(!on)IN.reset()},
   init(){
@@ -24,37 +24,44 @@ const UI={
     tap('bSkip',()=>CALL.skip());
     $('scene').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();CALL.tap()});
     $('sceneHint').textContent=touch?'TAP TO CONTINUE':'CLICK OR SPACE TO CONTINUE';
-    tap('bGo',()=>{saveLoadout();newRun()});
-    tap('bDeadLoadout',()=>this.openLoadout());
+    tap('bGo',()=>{saveLoadout();if(this._mid&&G.floors&&G.ck){this._mid=false;continueWithLoadout()}else newRun()});
+    // on the death screen the loadout button needs a second tap: an accidental tap used to throw the whole job away
+    tap('bDeadLoadout',()=>{const b=$('bDeadLoadout');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='TAP AGAIN';return}this.openLoadout('mid')});
     $('dead').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();restartFloor()});
     tap('bResume',()=>resume());
     tap('bPRestart',()=>restartFloor());
-    tap('bPLoadout',()=>this.openLoadout());
+    tap('bPLoadout',()=>this.openLoadout('mid'));
     const zl=()=>$('bZoom').textContent='ZOOM: '+ZOOMS[ZOOM].id;zl();tap('bZoom',()=>{setZoom(ZOOM+1);zl()});
     tap('bSound',()=>{SFX.setMuted(!SFX.muted);$('bSound').textContent='SOUND: '+(SFX.muted?'OFF':'ON')});
     tap('bPTitle',()=>{if(G.walk)WALK.stop();G.state='title';this.hud(false);this.show('title')});
     tap('bRetry',()=>newRun());
     tap('bResLoadout',()=>this.openLoadout());
     tap('bResTitle',()=>{const S=STORY[curMission().id];if(!G.noStory&&S&&S.after&&!PROG.walks[S.after])WALK.start(S.after,()=>this.openMissions());else this.openMissions()});
+    tap('bSkills',()=>this.openSkills());tap('bSkBack',()=>this.openMissions());
+    document.querySelectorAll('#shTabs button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('click');this._shTab=b.dataset.t;$('shInfo').innerHTML='';this.buildShop()}));
     tap('bShop',()=>this.openShop(()=>this.openMissions()));tap('bShopLeave',()=>{const f=this._shopClose;this._shopClose=null;if(f)f()});
     this.buildLoadout();
   },
-  openMissions(){G.state='missions';this.hud(false);this.show('missions');$('bShop').classList.toggle('hidden',!PROG.walks.market);const list=$('msList');list.innerHTML='';
+  openMissions(){G.state='missions';this.hud(false);this.show('missions');$('bShop').classList.toggle('hidden',!PROG.walks.market);const sp=spFree();$('bSkills').textContent=sp>0?`SKILLS (${sp})`:'SKILLS';$('bSkills').classList.toggle('glow',sp>0);const list=$('msList');list.innerHTML='';
     MISSIONS.forEach((M,i)=>{const locked=i>=PROG.unlocked,b=document.createElement('button');b.className='ms'+(locked?' locked':'');
       const best=PROG.best[M.id];
       b.innerHTML=`<span class="msN">${i+1}</span><span class="msB"><span class="msT">${locked?'LOCKED':M.name}</span><span class="msD">${locked?'Finish the previous job first.':M.blurb}</span>
         <span class="msF">${M.floors.length} FLOORS${best?` &middot; BEST ${best.toLocaleString('en-US')} &middot; ${PROG.grade[M.id]}`:''}</span></span>`;
       b.addEventListener('click',e=>{e.preventDefault();SFX.init();if(locked){SFX.play('deny');return}SFX.play('select');this.startMission(i)});
       list.appendChild(b)})},
-  openStyle(){G.state='style';this.show('style');this.drawStyle()},
+  openStyle(){G.state='style';this.show('style');this.drawStyle();
+    // live call portrait: blinks and talks while you pick
+    const loop=t=>{if(G.state!=='style')return;const c=$('stFace').getContext('2d');c.imageSmoothingEnabled=false;
+      c.drawImage(portrait('you',[0,1,2,1][Math.floor(t/90)%4]*(Math.floor(t/1800)%2),(t%3100)<120?1:0),0,0);requestAnimationFrame(loop)};requestAnimationFrame(loop)},
   buildStyle(){
-    const row=(box,label,key,vals,isModel)=>{const r=document.createElement('div');r.className='stRow';r.innerHTML=`<span class="stL">${label}</span>`;
+    const row=(box,label,key,vals,isModel)=>{const lab=isModel===true?CAR_MODELS:isModel;const r=document.createElement('div');r.className='stRow';r.innerHTML=`<span class="stL">${label}</span>`;
       for(const v of vals){const b=document.createElement('button');b.className=isModel?'stM':'stSw';b.dataset.k=key;b.dataset.v=v;
-        if(isModel)b.textContent=CAR_MODELS[v];else b.style.background=v;
+        if(isModel)b.textContent=lab[v];else b.style.background=v;
         b.addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('select');STYLE[key]=v;STYLE.apply();this.drawStyle()});r.appendChild(b)}
       $(box).appendChild(r)};
     row('stCharOpts','JACKET','jacket',STYLE_OPTS.jacket);row('stCharOpts','PANTS','pants',STYLE_OPTS.pants);
-    row('stCharOpts','HAIR / HOOD','hair',STYLE_OPTS.hair);row('stCharOpts','VISOR','visor',STYLE_OPTS.visor);
+    row('stCharOpts','HAIR COLOUR','hair',STYLE_OPTS.hair);row('stCharOpts','OPTICS COLOUR','visor',STYLE_OPTS.visor);
+    row('stFaceOpts','SKIN','skin',STYLE_OPTS.skin);for(const[k,l]of[['hairstyle','HAIR'],['eyes','EYES'],['chrome','CHROME'],['ink','INK']])row('stFaceOpts',l,k,STYLE_OPTS[k],STYLE_LABELS);
     row('stCarOpts','MODEL','car',Object.keys(CAR_MODELS),true);row('stCarOpts','PAINT','paint',STYLE_OPTS.paint);row('stCarOpts','NEON','neon',STYLE_OPTS.neon)},
   drawStyle(){
     document.querySelectorAll('#style [data-k]').forEach(b=>b.classList.toggle('sel',STYLE[b.dataset.k]===b.dataset.v));
@@ -67,6 +74,15 @@ const UI={
   // Ito's shop: implants and decks for eddies
   openShop(onClose){this._shopClose=onClose;G.state='shop';this.hud(false);this.show('shop');this.buildShop()},
   buildShop(){$('shEd').textContent='EDDIES  €$ '+PROG.eddies.toLocaleString('en-US');const L=$('shList');L.innerHTML='';
+    const tab=this._shTab||'imp';document.querySelectorAll('#shTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.t===tab));
+    if(tab==='mod'){for(const id in MODS){const M=MODS[id],own=hasMod(id),b=document.createElement('button');
+        b.className='card imp'+(own?' sel':'')+(!own&&PROG.eddies<M.price?' locked':'');
+        b.innerHTML=`<img alt="" src="${spriteURL(weaponSprite(M.icon),3)}"><span><span class="cn">${M.name}</span><span class="cs">${own?'FITTED':'€$ '+M.price.toLocaleString('en-US')}</span></span>`;
+        b.addEventListener('click',()=>{SFX.init();$('shInfo').innerHTML=`<b>${M.name}</b><br>${M.desc}`;if(own)return;
+          if(buyMod(id)){SFX.play('select');this.buildShop();$('shInfo').innerHTML=`<b>${M.name}</b> fitted. Works on every matching weapon you pick up.`}
+          else{SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}});
+        L.appendChild(b)}
+      if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Mods fit anything you pick up. Don\'t ask how."';return}
     for(const id in IMPLANTS){const I=IMPLANTS[id];if(I.locked||!I.price)continue;const own=PROG.owns(id),b=document.createElement('button');
       b.className='card imp'+(own?' sel':'')+(!own&&PROG.eddies<I.price?' locked':'');
       b.innerHTML=`<img alt="" src="${spriteURL(implantIcon(id),3)}"><span><span class="cn">${I.name}</span><span class="cs">${own?'OWNED':'€$ '+I.price.toLocaleString('en-US')}</span></span>`;
@@ -75,8 +91,17 @@ const UI={
         else{SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}});
       L.appendChild(b)}
     if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Cash first. Questions never."'},
+  openSkills(){G.state='skills';this.hud(false);this.show('skills');$('skInfo').innerHTML='<b>SKILL POINTS</b><br>Earned from job grades (F/D 1 · C/B 2 · A 3 · A+ 4) and story walks. Unlock each branch top to bottom.';this.buildSkills()},
+  buildSkills(){const T=$('skTree');T.innerHTML='';$('skPts').textContent=`POINTS ${spFree()} / ${spTotal()}`;
+    for(const br of SKILL_TREE){const col=document.createElement('div');col.className='skCol';col.style.setProperty('--c',br.col);col.innerHTML=`<h3 style="color:${br.col}">${br.name}</h3>`;
+      for(const n of br.nodes){const b=document.createElement('button'),own=hasSkill(n.id),can=canLearn(n.id);b.className='skN'+(own?' own':can?' can':' lock');b.textContent=n.name;
+        b.addEventListener('click',e=>{e.preventDefault();SFX.init();$('skInfo').innerHTML=`<b>${n.name}</b><br>${n.desc}`;if(own)return;
+          if(learn(n.id)){SFX.play('select');this.buildSkills();$('skInfo').innerHTML=`<b>${n.name}</b> learned.<br>${n.desc}`}else SFX.play('deny')});
+        col.appendChild(b)}
+      T.appendChild(col)}},
   ending(f){G.state='ending';this.hud(false);this.show('ending');const b=$('bEnd');b.onclick=e=>{e.preventDefault();SFX.init();SFX.play('select');this.openMissions();if(f&&f!==this.openMissions)f()}},
-  openLoadout(){G.state='loadout';this.hud(false);this.show('loadout');this.refreshLoadout()},
+  openLoadout(mid){this._mid=mid==='mid'&&!!(G.floors&&G.ck);G.state='loadout';this.hud(false);this.show('loadout');
+    $('bGo').innerHTML=this._mid?'CONTINUE FLOOR '+(G.ck.fi+1)+' &#9654;':'HIT THE FLOOR &#9654;';this.refreshLoadout()},
   info(name,txt){$('loInfo').innerHTML=`<b>${name}</b><br>${txt}`},
   buildLoadout(){
     const wl=$('loWeapons');wl.innerHTML='';
@@ -134,7 +159,7 @@ const UI={
     this.set('score',PSY.hudLie()?String(Math.floor(Math.random()*1e6)).padStart(6,'0'):G.score.toLocaleString('en-US'));
     const cb=G.combo>1?G.combo+'x COMBO':'';if(cb!==this._c.combo){this.set('combo',cb);if(cb){const c=$('combo');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
     const W=curDef(p);this.set('wName',W.name);
-    this.set('wAmmo',W.kind==='gun'?`${p.weapon.ammo} / ${W.ammo}`:W.kind==='throw'?'x '+p.weapon.ammo:p.weapon?'MELEE':'—');
+    this.set('wAmmo',W.kind==='gun'?(p.weapon2?`${p.weapon.ammo} + ${p.weapon2.ammo}`:`${p.weapon.ammo} / ${W.ammo}`):W.kind==='throw'?'x '+p.weapon.ammo:p.weapon?'MELEE':'—');
     const nid=G.loadout.imp.nervous;this.set('impName',nid?IMPLANTS[nid].name+(G.chrono>0?' ▶':''):'NO ACTIVE IMPLANT');
     const en=$('energy');en.style.width=Math.round(p.energy)+'%';en.classList.toggle('low',!!nid&&p.energy<IMPLANTS[nid].energy);
     const pas=[];const i=G.loadout.imp;if(i.arms)pas.push(IMPLANTS[i.arms].name);if(i.optics)pas.push(IMPLANTS[i.optics].name);if(i.skin)pas.push('PLATING '+(p.plates?'●':'○'));
@@ -164,7 +189,7 @@ const UI={
   msgT:0,
   msg(t,dur=1.5){const m=$('msg');m.textContent=t;m.classList.add('on');this.msgT=dur},
   lowEnergy(){this.msg('LOW ENERGY',.7)},
-  showDead(){$('deadSub').textContent=IN.mode==='touch'?'TAP TO RETRY THIS FLOOR':'PRESS R OR CLICK TO RETRY THIS FLOOR';this.show('dead')},
+  showDead(){const b=$('bDeadLoadout');b.classList.remove('arm');b.textContent='CHANGE LOADOUT';$('deadSub').textContent=IN.mode==='touch'?'TAP TO RETRY THIS FLOOR':'PRESS R OR CLICK TO RETRY THIS FLOOR';this.show('dead')},
   showResults(r){
     $('resTable').innerHTML=r.rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="tot"><span>TOTAL</span><span>${r.total.toLocaleString('en-US')}</span></div>`;
     G.state='results';$('resGrade').textContent=r.grade;$('resBest').textContent=curMission().name+' · BEST '+(r.best||r.total).toLocaleString('en-US')+

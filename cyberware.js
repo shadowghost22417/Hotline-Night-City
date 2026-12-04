@@ -38,7 +38,7 @@ const HACKS={
   ping:{name:'PING',ram:1,t:.2,desc:'Reveals everyone on the floor for 6 s.'},
   storm:{name:'RED STORM',ram:4,t:.8,pre:true,desc:'Red lightning jumps from the target to everyone standing close. They fry.'},
 };
-function deckDef(){const d=G.loadout.imp.deck;return d?IMPLANTS[d]:null}
+function deckDef(){const d=G.loadout.imp.deck;if(!d)return null;const D=IMPLANTS[d];return hasSkill('ram')?Object.assign({},D,{ram:D.ram+2}):D}
 function implantLoad(imp){let s=0;for(const k in imp)if(imp[k])s+=IMPLANTS[imp[k]].cost;return s}
 function hasImp(id){const i=G.loadout.imp;return i.nervous===id||i.arms===id||i.optics===id||i.skin===id}
 

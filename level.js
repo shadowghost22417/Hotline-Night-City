@@ -9,7 +9,7 @@ const TS=16;
 // enemies: I informant (interrogate him)  R boss (security chief)  T thug  P ganger (pistol)  M merc (smg)  H cyber-dog  F drone  E heavy (riot shield)  N netrunner      items: k katana  w pipe  s shotgun  p pistol  u smg
 // missions: every floor is a 40-wide ASCII map. U leads to the next floor, V to the previous one.
 const MISSIONS=[
-  {id:'hotel',name:'HOTEL PARADISO',sign:'HOTEL',theme:0,blurb:'Two floors of Saito muscle in a dying hotel.',
+  {id:'hotel',loot:[['revolver','baton'],['bolt']],name:'HOTEL PARADISO',sign:'HOTEL',theme:0,blurb:'Two floors of Saito muscle in a dying hotel.',
    floors:[[
     '########################################',
     '#%.....CCC..#..........%.#.....JJJ.....#',
@@ -56,7 +56,7 @@ const MISSIONS=[
     '#.............#..........#.............#',
     '########################################',
   ]]},
-  {id:'club',name:'CLUB NEON VEIN',sign:'NEON VEIN',theme:1,blurb:'Dance floor, drones, dogs. VIP lounge upstairs.',
+  {id:'club',loot:[['chainblade','smartsmg'],['baton','rail']],name:'CLUB NEON VEIN',sign:'NEON VEIN',theme:1,blurb:'Dance floor, drones, dogs. VIP lounge upstairs.',
    floors:[[
     '########################################',
     '#JJJ.....#................#....====....#',
@@ -103,7 +103,7 @@ const MISSIONS=[
     '#.........#.............#..............#',
     '########################################',
   ]]},
-  {id:'lab',name:'KESSLER BIOTECH',sign:'KESSLER',theme:2,blurb:'Cameras, turrets, netrunners. Their security chief waits on top.',
+  {id:'lab',loot:[['rail','bolt'],['smartsmg','chainblade'],['revolver']],name:'KESSLER BIOTECH',sign:'KESSLER',theme:2,blurb:'Cameras, turrets, netrunners. Their security chief waits on top.',
    floors:[[
     '########################################',
     '#%......#..............#...............#',

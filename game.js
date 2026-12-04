@@ -40,17 +40,28 @@ function updateCamera(dt){
 // ---------- floors ----------
 // Every floor keeps its own state (blood, bodies, doors, pickups) while you are on another one, Hotline-style.
 // Dying restarts only the floor you are on, from the moment you entered it.
-const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','grenades','cleared','devices'];
+const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','grenades','cleared','devices','secOff'];
 function makeFloor(i){
   const M=curMission(),L=buildLevel(M.floors[i],M);GORE.init(L);
-  return{L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
+  const F={L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
     enemies:L.spawns.map(s=>spawnEnemy(s.type,s.x,s.y)),pickups:L.items.map(it=>({x:it.x,y:it.y,w:newWeapon(it.id),a:rnd(6.28)})),
-    bullets:[],thrown:[],grenades:[],cleared:false,devices:makeDevices(L)}}
+    bullets:[],thrown:[],grenades:[],cleared:false,secOff:false,devices:makeDevices(L)};
+  placeLoot(M,i,L,F);if(M.id==='lab')for(const e of F.enemies)if(e.type==='merc'&&Math.random()<.4)e.weapon=newWeapon('smartsmg');
+  return F}
+// extra weapons scattered per floor: same spots every run (seeded), open floor, away from the entrance and other things
+function placeLoot(M,i,L,F){const ids=(M.loot||[])[i];if(!ids)return;let seed=[...(M.id+i)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
+  const rnd2=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296,taken=[L.start,...L.spawns,...L.items,...L.stairs];
+  for(const id of ids)for(let t=0;t<400;t++){const tx=1+Math.floor(rnd2()*(L.w-2)),ty=1+Math.floor(rnd2()*(L.h-2)),k=ty*L.w+tx;
+    if(L.grid[k]||L.street[k]||L.door[k]||[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>L.grid[k+dx+dy*L.w]))continue;
+    const x=tx*TS+8,y=ty*TS+8;if(taken.some(o=>o&&Math.hypot(o.x-x,o.y-y)<40))continue;taken.push({x,y});
+    F.pickups.push({x,y,w:newWeapon(id),a:rnd(6.28)});break}}
 function useFloor(i){G.fi=i;const F=G.floors[i];for(const k of FKEYS)G[k]=F[k];GORE.restore(F.gore)}
 function stashFloor(){const F=G.floors[G.fi];for(const k of FKEYS)F[k]=G[k];F.gore=GORE.snapshot()}
+// living fighters on this floor (the informant doesn't fight, phantoms aren't there)
+function othersAlive(){return G.enemies.some(e=>!e.dead&&!e.phantom&&e.type!=='informant')}
 function allCleared(){return G.floors.every(F=>F===G.floors[G.fi]?G.cleared:F.cleared)}
 function checkpoint(){const p=G.player;
-  G.ck={fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
+  G.ck={loW:G.loadout.weapon,fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,weapon2:p.weapon2?{...p.weapon2}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
     score:G.score,kills:G.kills,killTypes:new Set(G.killTypes),implantKills:G.implantKills,maxCombo:G.maxCombo}}
 function resetFx(){G.scan=null;G.uploads=[];G.bolts=[];G.ping=0;G.intrusion=null;G.offline=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
   G.popups=[];G.after=[];G.hurt=[];G.slow=0;SFX.chrono(false)}
@@ -59,6 +70,7 @@ function floorMsg(){const n=G.floors.length;
   else UI.msg('FLOOR '+(G.fi+1)+' · '+(G.fi===n-1&&n>1?'TOP FLOOR':'KILL THEM ALL'),2)}
 function newRun(){
   if(G.walk)WALK.stop();
+  modCache={};WALL_RANGE=hasSkill('reach')?110:WALL_RANGE0;
   G.floors=curMission().floors.map((_,i)=>makeFloor(i));useFloor(0);G.called={};CALL.cur=null;
   G.player=newPlayer(G.L.start.x,G.L.start.y,newWeapon(G.loadout.weapon));
   const SM=STORY[curMission().id]||{};G.psy=SM.psy||0;PSY.ep=null;PSY.wh=null;PSY.next=rnd(6,12);PSY.floor();
@@ -72,10 +84,15 @@ function restartFloor(){
   if(!G.floors||!G.ck)return newRun();
   const ck=G.ck;if(ck.keep)stashFloor();else G.floors[ck.fi]=makeFloor(ck.fi);
   useFloor(ck.fi);PSY.floor();G.bullets=[];G.thrown=[];G.grenades=[];if(G.trails[ck.fi]&&!ck.keep){G.trails[ck.fi]=[];G.killMarks[ck.fi]=[]}
-  const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.plates=ck.plates;p.energy=ck.energy;p.ram=ck.ram;
+  const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.weapon2=ck.weapon2?{...ck.weapon2}:null;p.plates=ck.plates;p.energy=ck.energy;p.ram=ck.ram;
   Object.assign(G,{score:ck.score,kills:ck.kills,killTypes:new Set(ck.killTypes),implantKills:ck.implantKills,maxCombo:ck.maxCombo});
   resetFx();G.cam.x=p.x;G.cam.y=p.y;G.fade={t:.35,mid:true};UI.show(null);UI.hud(true);floorMsg();
 }
+// loadout changed mid-job (death screen / pause): keep every floor, retry this one with the new gear
+function continueWithLoadout(){const ck=G.ck;
+  if(ck.loW!==G.loadout.weapon){ck.weapon=newWeapon(G.loadout.weapon);ck.loW=G.loadout.weapon}
+  const D=deckDef();ck.ram=D?D.ram:0;ck.plates=hasImp('dermal')?1:0;ck.energy=100;
+  restartFloor()}
 // U leads up once this floor is clear and the next one isn't; V leads down once everything above is clear
 function stairActive(s){if(!G.cleared)return false;const n=G.floors.length;
   if(s.up)return G.fi+1<n&&!G.floors[G.fi+1].cleared;
@@ -84,7 +101,7 @@ function stairsActive(){return G.L.stairs.some(stairActive)}
 function goFloor(to){
   if(G.fade)return;SFX.play('door');const from=G.fi;
   G.fade={t:0,mid:false,fn:()=>{
-    const p=G.player;dropCarry(p);stashFloor();useFloor(to);G.bullets=[];G.thrown=[];G.grenades=[];
+    const p=G.player;dropCarry(p);if(p.shield){p.shield.e.held=false;p.shield.e.state='alert';p.shield=null}stashFloor();useFloor(to);G.bullets=[];G.thrown=[];G.grenades=[];
     const st=G.L.stairs.find(s=>s.up===(to<from))||G.L.stairs[0];
     p.x=st.arrive.x;p.y=st.arrive.y;p.a=Math.atan2(p.y-st.y,p.x-st.x);p.exec=null;p.anim=null;p.dashT=0;
     p.plates=hasImp('dermal')?1:0;   // fresh plating each floor
@@ -150,6 +167,9 @@ function update(dt){
     for(const b of G.bolts)b.t-=dt;G.bolts=G.bolts.filter(b=>b.t>0);
     for(const q of G.popups){q.t-=dt;q.y-=dt*14}G.popups=G.popups.filter(q=>q.t>0);
     if(G.combo>0){G.comboT-=wdt;if(G.comboT<=0)G.combo=0}
+    // every fighter down: the building's security gives up (turrets + cameras power off)
+    if(!G.secOff&&!othersAlive()){G.secOff=true;let n=0;for(const d of G.devices)if(!d.dead&&!d.off&&d.side!=='player'&&(d.dtype==='turret'||d.dtype==='camera')){d.off=true;n++;
+      GORE.spark(d.x,d.y,14,PAL.cyan,90);G.popups.push({x:d.x,y:d.y-10,text:'OFFLINE',t:1,col:PAL.cyan})}if(n)SFX.play('chronoEnd')}
     if(!G.cleared&&G.enemies.every(e=>e.dead||e.phantom)){G.cleared=true;SFX.play('clear');G.slow=.9;G.flash=.15;G.flashCol='#ffffff';
       const up=G.fi+1<G.floors.length&&!G.floors[G.fi+1].cleared;
       UI.msg(allCleared()?(G.fi===0?'BUILDING CLEARED · GET TO THE CAR':'BUILDING CLEARED · HEAD BACK DOWN'):up?'FLOOR CLEARED · GO UPSTAIRS':'FLOOR CLEARED · HEAD DOWN',3);
@@ -274,4 +294,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 resize();PROG.load();STYLE.load();loadLoadout();IN.init();UI.init();UI.show('title');
 requestAnimationFrame(frame);
 // debug/test hook
-window.HNC={G,newRun,restartFloor,finishRun,goFloor,IN,startFloor:newRun,CALL,SCENE,PROG};
+window.HNC={G,newRun,restartFloor,continueWithLoadout,finishRun,goFloor,IN,startFloor:newRun,CALL,SCENE,PROG};

@@ -1,6 +1,6 @@
 'use strict';
 // HOTLINE NC — cyberdeck: scan mode (slow motion), tap a target, pick a quickhack, upload, effect
-const SCAN_RANGE=250,WALL_RANGE=70;   // full range with line of sight, short range through walls
+const SCAN_RANGE=250,WALL_RANGE0=70;let WALL_RANGE=70;   // full range with line of sight, short range through walls
 // can the player reach this target? (m = range multiplier, used for upload tolerance)
 function hackReach(t,m=1){const p=G.player,d=Math.hypot(t.x-p.x,t.y-p.y);
   if(d<=WALL_RANGE*m)return true;return d<=SCAN_RANGE*m&&los(G.L,G.doors,p.x,p.y,t.x,t.y)}
@@ -21,7 +21,7 @@ function hackUsable(id,t){
   return true}
 
 function toggleScan(){
-  const p=G.player,D=deckDef();
+  WALL_RANGE=hasSkill('reach')?110:WALL_RANGE0;const p=G.player,D=deckDef();
   if(G.scan){endScan();return}
   if(!p.alive||p.exec||G.fade)return;
   if(!D){UI.msg('NO CYBERDECK INSTALLED',.8);SFX.play('deny');return}
@@ -39,7 +39,7 @@ function startUpload(id){
   if(!hackUsable(id,s.target)){SFX.play('deny');return}
   if(p.ram<H.ram){SFX.play('deny');UI.msg('NOT ENOUGH RAM',.7);return}
   G.uploads=G.uploads.filter(u=>u.tg!==s.target);
-  p.ram-=H.ram;G.uploads.push({tg:s.target,id,t:0,dur:H.t/D.speed,lost:0});
+  p.ram-=H.ram;G.uploads.push({tg:s.target,id,t:0,dur:H.t/D.speed*(hasSkill('fastup')?.7:1),lost:0});
   SFX.play('select');endScan();
 }
 
@@ -71,11 +71,15 @@ function updateHacking(dt){
     if(!p.alive){u.done=1;continue}
     if(!hackReach(t,1.3)){u.lost+=dt;if(u.lost>.5){u.done=1;UI.msg('UPLOAD LOST',.7);SFX.play('deny');continue}}
     else u.lost=0;
-    u.t+=dt;if(u.t>=u.dur){u.done=1;applyHack(u.id,t)}
+    u.t+=dt;if(u.t>=u.dur){u.done=1;applyHack(u.id,t);if(hasSkill('chain')&&t.kind!=='dev'&&Math.random()<.5)chainHack(u.id,t)}
   }
   G.uploads=G.uploads.filter(u=>!u.done);
 }
 
+// daisy chain: the hack jumps to the nearest other enemy in sight
+function chainHack(id,t){let best=null,bd=90;for(const e of G.enemies){if(e===t||e.dead||e.type==='boss')continue;const d=Math.hypot(e.x-t.x,e.y-t.y);
+    if(d<bd&&los(G.L,G.doors,t.x,t.y,e.x,e.y)){bd=d;best=e}}
+  if(!best||!hackUsable(id,best))return;G.bolts.push(bolt(t.x,t.y,best.x,best.y));G.popups.push({x:best.x,y:best.y-12,text:'CHAIN',t:.8,col:PAL.cyan});applyHack(id,best)}
 function applyHack(id,e){
   if(e.kind==='dev'){applyDevHack(id,e);return}
   if(e.phantom){PSY.vanish(e);UI.msg('NO SIGNAL · NOBODY THERE',1.4);return}   // the one honest test

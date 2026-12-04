@@ -47,6 +47,22 @@ Immunoblockers can't be bought; the story decides when you get them.
 **Results:** grade ladder, payout and a fast-forward replay of your route with kill marks.
 **Zoom** (pause menu): NORMAL / CLOSE / CLOSER. **Hacking through walls:** 70 px without line of sight, 250 px with it.
 
+**New weapons** (lying around on the floors): Stun Baton (silent, drops even armoured enemies), Chainblade, Hammer Revolver (punches through 2 bodies and riot shields; also a starting weapon), Rail Rifle (charges, then goes through everything, including a wall), Bolt Caster (silent, pins bodies to the wall, pick the bolts back up), Smart SMG (bullets steer themselves).
+
+**Weapon mods** (Ito's, MODS tab): silencer, extended mag, laser sight, smart-link chip, mono edge, balanced grip. They work on every matching weapon you pick up.
+
+**Skill tree** (SKILLS on the job screen). Points come from job grades (F/D 1 · C/B 2 · A 3 · A+ 4) and story walks.
+- **Gunslinger:** quickdraw, dual wield (GRAB a second pistol/revolver), ricochet, deadeye.
+- **Brawler:** iron grip, human shield (GRAB an enemy who hasn't seen you, he takes the bullets, GRAB again to throw him), counter, bloodlust.
+- **Netrunner:** extra RAM, wall reach, fast upload, daisy chain.
+
+**Face:** in Style & Garage you choose skin, hair, eyes, chrome and ink for the face you show on calls (live preview).
+
+**Psychosis outside combat:** every story walk has scripted episodes that fit the story. In combat, psychosis follows the job (`STORY.psy`).
+
+**Rules:** an informant only talks once every fighter on the floor is dead. Turrets and cameras power down when that happens. Hacked turrets (FRIENDLY FIRE) get a green ring and laser.
+Death screen: CHANGE LOADOUT needs a second tap and continues the floor you're on with the new gear.
+
 **iPad fullscreen:** Safari's fullscreen mode has system swipe gestures that interfere with the sticks, so the game doesn't use it on iPad.
 For real fullscreen: Share → *Add to Home Screen*, then start from the icon.
 
@@ -138,5 +154,6 @@ Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, rest
 | `walk.js` | Story walks between jobs, Vex's murder, the ending |
 | `psycho.js` | Cyberpsychosis: phantoms and hallucinations |
 | `breach.js` | Breach protocol minigame |
+| `skills.js` | Weapon mods and the skill tree |
 | `devices.js` | Cameras, turrets, terminals, vending machines, explosions |
 | `ui.js`, `game.js` | Menus, HUD, main loop, camera, scoring |
