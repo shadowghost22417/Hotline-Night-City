@@ -21,7 +21,7 @@ function loadLoadout(){try{const s=JSON.parse(localStorage.getItem('hnc_loadout'
 
 // ---------- camera ----------
 function worldToScreen(x,y){const c=G.cam,dx=x-c.x,dy=y-c.y,ca=Math.cos(c.a),sa=Math.sin(c.a);return{x:W/2+dx*ca-dy*sa,y:H/2+dx*sa+dy*ca}}
-function screenToWorld(cx,cy){const c=G.cam,sx=cx*W/innerWidth-W/2,sy=cy*H/innerHeight-H/2,ca=Math.cos(-c.a),sa=Math.sin(-c.a);
+function screenToWorld(cx,cy){const c=G.cam,r=cv.getBoundingClientRect(),sx=(cx-r.left)*W/r.width-W/2,sy=(cy-r.top)*H/r.height-H/2,ca=Math.cos(-c.a),sa=Math.sin(-c.a);
   return{x:c.x+sx*ca-sy*sa,y:c.y+sx*sa+sy*ca}}
 function updateCamera(dt){
   const p=G.player,c=G.cam;let lx=0,ly=0;

@@ -1,6 +1,6 @@
 'use strict';
 // HOTLINE NC — cyberdeck: scan mode (slow motion), tap a target, pick a quickhack, upload, effect
-const SCAN_RANGE=180;
+const SCAN_RANGE=250;
 
 function hackTargets(){
   const p=G.player,list=[];
@@ -25,7 +25,9 @@ function toggleScan(){
   if(!p.alive||p.exec||G.fade)return;
   if(!D){UI.msg('NO CYBERDECK INSTALLED',.8);SFX.play('deny');return}
   if(G.offline>0){UI.msg('DECK OFFLINE',.8);SFX.play('deny');return}
-  G.scan={target:null,t:0};IN.L=null;IN.R=null;IN.updSticks();IN.held.atk=false;
+  // pre-select the nearest hackable enemy so the quickhack bar is there right away; a tap switches targets
+  const near=hackTargets().filter(e=>e.kind!=='dev').sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
+  G.scan={target:near,t:0};IN.L=null;IN.R=null;IN.updSticks();IN.held.atk=false;
   SFX.play('chrono');G.glitch=Math.max(G.glitch,.12);UI.hackBar();
 }
 function endScan(){if(!G.scan)return;G.scan=null;IN.scanTap=null;SFX.play('chronoEnd');UI.hackBar()}
@@ -54,9 +56,11 @@ function updateHacking(dt){
     const s=G.scan;s.t+=dt;
     if(!p.alive||p.exec){endScan();return}
     const tap=IN.scanTap;IN.scanTap=null;
-    if(tap){const w=screenToWorld(tap.x,tap.y);let best=null,bd=18;
+    if(tap){const w=screenToWorld(tap.x,tap.y);let best=null,bd=28;   // generous radius: fingers are fat
       for(const e of hackTargets()){const d=Math.hypot(e.x-w.x,e.y-w.y);if(d<bd){bd=d;best=e}}
-      if(best!==s.target){s.target=best;SFX.play(best?'click':'empty');UI.hackBar()}}
+      if(best){if(best!==s.target){s.target=best;SFX.play('click');UI.hackBar()}}
+      else{let any=null,ad=28;for(const e of G.enemies.concat(G.devices||[])){if(e.dead)continue;const d=Math.hypot(e.x-w.x,e.y-w.y);if(d<ad){ad=d;any=e}}
+        SFX.play('empty');if(any)UI.msg(Math.hypot(any.x-p.x,any.y-p.y)>SCAN_RANGE?'OUT OF RANGE':'NO LINE OF SIGHT',.7)}}
     if(s.target&&(s.target.dead||!hackTargets().includes(s.target))){s.target=null;UI.hackBar()}
     const opts=hackOptions(s.target);for(let i=0;i<4;i++)if(IN.take('qh'+i)&&s.target&&opts[i])startUpload(opts[i]);
   }

@@ -77,7 +77,8 @@ const IN={
     bind('tAttack','atk',true);bind('tHack','hack');bind('tThrow','thr');bind('tImplant','imp');bind('tRestart','rst');bind('tPause','pause');
     document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.scroll'))e.preventDefault()},{passive:false});
     // keep the system from treating stick drags as page/window gestures
-    for(const id of['touch','tbtns'])document.getElementById(id).addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    for(const id of['touch','tbtns'])document.getElementById(id).addEventListener('touchstart',e=>{e.preventDefault();
+      if(id==='touch'&&typeof G!=='undefined'&&G.scan&&e.changedTouches[0]){const t=e.changedTouches[0];this.scanTap={x:t.clientX,y:t.clientY}}},{passive:false});
     document.addEventListener('gesturestart',e=>e.preventDefault());
     document.addEventListener('dblclick',e=>e.preventDefault());
     addEventListener('resize',()=>{this.RAD=Math.max(48,Math.min(70,innerHeight*.085))});
