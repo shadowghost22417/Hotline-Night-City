@@ -19,7 +19,7 @@ function resize(){
 function saveLoadout(){try{localStorage.setItem('hnc_loadout',JSON.stringify(G.loadout))}catch(_){}}
 function loadLoadout(){try{const s=JSON.parse(localStorage.getItem('hnc_loadout'));
   if(s&&WEAPONS[s.weapon]&&s.imp){for(const k of SLOT_IDS)if(!s.imp[k]||!IMPLANTS[s.imp[k]]||IMPLANTS[s.imp[k]].slot!==k)s.imp[k]=null;
-    if(s.imp.deck&&IMPLANTS[s.imp.deck].locked&&!PROG.deck)s.imp.deck=null;
+    for(const k of SLOT_IDS)if(s.imp[k]&&!PROG.owns(s.imp[k]))s.imp[k]=null;   // only parts you own
     s.hacks=(s.hacks||[]).filter(h=>HACKS[h]&&!HACKS[h].pre&&!HACKS[h].dev);const d=s.imp.deck&&IMPLANTS[s.imp.deck];s.hacks=d?s.hacks.slice(0,d.slots):[];
     if(implantLoad(s.imp)<=LOAD_MAX)G.loadout=s}}catch(_){}}
 
@@ -58,6 +58,7 @@ function floorMsg(){const n=G.floors.length;
   if(allCleared())UI.msg(G.fi===0?'GET TO THE CAR':'ALL CLEAR · HEAD BACK DOWN',2);
   else UI.msg('FLOOR '+(G.fi+1)+' · '+(G.fi===n-1&&n>1?'TOP FLOOR':'KILL THEM ALL'),2)}
 function newRun(){
+  if(G.walk)WALK.stop();
   G.floors=curMission().floors.map((_,i)=>makeFloor(i));useFloor(0);G.called={};CALL.cur=null;
   G.player=newPlayer(G.L.start.x,G.L.start.y,newWeapon(G.loadout.weapon));
   const SM=STORY[curMission().id]||{};G.psy=SM.psy||0;PSY.ep=null;PSY.wh=null;PSY.next=rnd(6,12);PSY.floor();
@@ -67,6 +68,7 @@ function newRun(){
   SFX.init();SFX.startMusic();UI.show(null);UI.hud(true);floorMsg();
 }
 function restartFloor(){
+  if(G.walk)return;
   if(!G.floors||!G.ck)return newRun();
   const ck=G.ck;if(ck.keep)stashFloor();else G.floors[ck.fi]=makeFloor(ck.fi);
   useFloor(ck.fi);PSY.floor();G.bullets=[];G.thrown=[];G.grenades=[];if(G.trails[ck.fi]&&!ck.keep){G.trails[ck.fi]=[];G.killMarks[ck.fi]=[]}
@@ -111,9 +113,10 @@ function finishRun(){
   const total=G.score+timeB+flex+comboB+impB;
   const grade=GRADES.find(g=>total>=g[1])[0];
   SFX.play('clear');PROG.record(G.mi,total,grade);CALL.cur=null;
+  const pay=Math.round(total/10/50)*50;PROG.eddies+=pay;PROG.save();
   const res={total,grade,best:PROG.best[curMission().id],rows:[['KILLS',G.kills],['KILL POINTS',G.score.toLocaleString('en-US')],
     ['TIME '+Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),'+'+timeB],['MAX COMBO x'+G.maxCombo,'+'+comboB],
-    ['FLEXIBILITY ('+G.killTypes.size+' styles)','+'+flex],['CYBERWARE KILLS ('+G.implantKills+')','+'+impB]]};
+    ['FLEXIBILITY ('+G.killTypes.size+' styles)','+'+flex],['CYBERWARE KILLS ('+G.implantKills+')','+'+impB],['PAYMENT','€$ '+pay.toLocaleString('en-US')]]};
   const S=STORY[curMission().id];if(G.noStory||!S)UI.showResults(res);else SCENE.play('car',S.post,()=>UI.showResults(res));
 }
 function pause(){if(G.state!=='play')return;endScan();G.state='paused';UI.show('pause');IN.reset()}
@@ -124,6 +127,7 @@ function update(dt){
   G.t+=dt;
   if(G.state==='play'||G.state==='dead'){
     if(IN.take('pause')&&G.state==='play'){if(G.scan){endScan();return}pause();return}
+    if(G.walk){IN.take('hack');IN.take('rst')}
     if(IN.take('hack')&&G.state==='play')toggleScan();
     if(IN.take('rst')){restartFloor();return}
     if(G.state==='dead'&&G.deadShown&&IN.mode==='mouse'&&IN.take('atk')){restartFloor();return}
@@ -134,7 +138,7 @@ function update(dt){
     if(G.slow>0)G.slow-=dt;
     const target=G.state==='dead'?.35:G.scan?.12:G.chrono>0?.2:G.slow>0?.22:1;G.ts+=(target-G.ts)*Math.min(1,dt*10);
     const wdt=dt*G.ts;
-    updatePlayer(G.scan?dt*.35:dt);updateHacking(dt);PSY.update(dt);
+    updatePlayer(G.scan?dt*.35:dt);updateHacking(dt);PSY.update(dt);WALK.update(dt);
     updateDoors(wdt);updateDevices(wdt);updateEnemies(wdt);updateBullets(wdt);updateThrown(wdt);updateGrenades(wdt);updateFlyingBodies(wdt);GORE.update(wdt);
     // rainbow trail: a ghost every 22 ms while time is dilated (or while dashing / leaping)
     const pl=G.player;G.afterAcc=(G.afterAcc||0)+dt;
@@ -214,6 +218,7 @@ function drawIndicators(){
   if(ghost||G.ping>0)for(const e of G.enemies)if(!e.dead&&!e.phantom)list.push({x:e.x,y:e.y,col:e.state==='alert'?PAL.red:PAL.pink});
   for(const s of G.L.stairs)if(stairActive(s))list.push({x:s.x,y:s.y,col:PAL.yellow});
   if(G.L.exit&&allCleared())list.push({x:G.L.exit.x,y:G.L.exit.y,col:PAL.yellow});
+  const wa=WALK.arrow();if(wa)list.push({x:wa.x,y:wa.y,col:PAL.yellow});
   for(const o of list){const s=worldToScreen(o.x,o.y);if(s.x>6&&s.y>6&&s.x<W-6&&s.y<H-6)continue;
     const a=Math.atan2(s.y-H/2,s.x-W/2),m=10;drawRot(ctx,arrowSprite(o.col),clamp(s.x,m,W-m),clamp(s.y,m,H-m),a,4,4)}
 }
@@ -235,7 +240,7 @@ function renderWorld(){
   g.drawImage(G.levelC,0,0);drawDance(g);g.drawImage(GORE.c,0,0);
   drawGlass(g);drawDevices(g);drawCar(g);g.globalAlpha=.78;GORE.drawBodies(g);g.globalAlpha=1;GORE.drawGibs(g);
   if(hasImp('ghost'))drawCones(g);
-  drawEntities(g);PSY.drawWorld(g);drawDoors(g);GORE.drawParts(g);
+  drawEntities(g);WALK.draw(g);PSY.drawWorld(g);drawDoors(g);GORE.drawParts(g);
   g.globalCompositeOperation='lighter';
   g.globalAlpha=.4+(Math.random()<.02?.2:0);g.drawImage(G.lightC,0,0);g.globalAlpha=1;GORE.drawGlow(g);
   g.globalCompositeOperation='source-over';
@@ -248,7 +253,7 @@ function renderWorld(){
   if(G.glitch>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(.35,G.glitch*1.6);const o=Math.ceil(G.glitch*14);
     ctx.drawImage(cv,o,0);ctx.drawImage(cv,-o,Math.round(rnd(-1,1)));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   if(G.flash>0){ctx.globalAlpha=Math.min(.6,G.flash);ctx.fillStyle=G.flashCol;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  PSY.drawScreen(ctx);
+  PSY.drawScreen(ctx);WALK.drawScreen(ctx);
   drawHurt();drawScanOverlay(ctx);drawIndicators();drawBossBar(ctx);CALL.draw(ctx,4,Math.round(H*.13));drawFade();
 }
 function render(){

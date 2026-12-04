@@ -92,6 +92,11 @@ const CHAR={
   informant:{body:'#3a3f5c',bodyD:'#22263a',head:'#1a1410',skin:'#d9a888',pants:'#15171f',trim:'#e8e0d0'},
   boss:{body:'#1d1d26',bodyD:'#0e0e14',head:'#aeb6c2',skin:'#aeb6c2',visor:'#ff2340',pants:'#0c0c10',trim:'#ff2340'},
   drone:{body:'#3a4150',bodyD:'#232833',head:'#2a2f3a',pants:'#111'},
+  vex:{body:'#2a2232',bodyD:'#1b1622',head:'#141018',skin:'#c99273',visor:'#ff2a6d',pants:'#22202a',trim:'#ff2a6d'},
+  ito:{body:'#d8dde4',bodyD:'#9aa4b0',head:'#3a2a20',skin:'#b98763',visor:'#7dff6a',pants:'#2a3a4a'},
+  civ:{body:'#3a5a7a',bodyD:'#22384e',head:'#2a1a12',skin:'#d39a77',pants:'#1c1c24'},
+  civ2:{body:'#7a3a5a',bodyD:'#4e2238',head:'#d8d0c0',skin:'#e0b08f',pants:'#24202a'},
+  civ3:{body:'#5a5a3a',bodyD:'#383822',head:'#141018',skin:'#8a5a3a',pants:'#1a1a1a'},
 };
 
 // fr (animation frame, unarmed poses): '' idle · L left jab · R right jab · G both arms forward (grab/shove) · U fists raised back

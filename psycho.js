@@ -38,7 +38,7 @@ const PSY={
     else if(k==='fakehit'){G.flash=.3;G.flashCol='#05d9e8';G.shake+=5;GORE.spark(p.x,p.y,20,PAL.cyan,150);SFX.play('plate');UI.msg('PLATING SHATTERED',1)}
     else if(k==='hud'){this.ep={k,t:1.2}}
     else if(k==='double'){const a=rnd(6.28);this.ep={k,t:1.1,x:p.x+Math.cos(a)*60,y:p.y+Math.sin(a)*60,a:a+Math.PI}}
-    else if(k==='call'&&!CALL.cur){CALL.start([[pick(['vex','you']),pick(["You're not here.","Did you check the bodies?","Who are you talking to?","Wake up. Wake up. Wake up.","I can see you from here."])]])}},
+    else if(k==='call'&&!CALL.cur){CALL.start([[pick([PROG.walks.vexbar?'ghost':'vex','you']),pick(["You're not here.","Did you check the bodies?","Who are you talking to?","Wake up. Wake up. Wake up.","I can see you from here."])]])}},
   // world-space hallucinations (drawn into the world canvas)
   drawWorld(c){const E=this.ep;if(!E)return;
     if(E.k==='rise'&&Math.sin(G.t*40)>-.5){c.globalAlpha=.85;drawRot(c,charSprite(E.type,'fist'),E.x,E.y,E.a,12,12);c.globalAlpha=1}

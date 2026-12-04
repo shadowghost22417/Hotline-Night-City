@@ -168,7 +168,7 @@ const FURN_CH='%CJKO=';
 function buildLevel(MAP,M={}){
   const h=MAP.length,w=MAP[0].length,n=w*h;
   const L={w,h,grid:new Uint8Array(n),street:new Uint8Array(n),door:new Uint8Array(n),region:new Int16Array(n).fill(-1),
-    doors:[],spawns:[],items:[],glass:[],furn:[],devs:[],stairTiles:[],stairs:[],dance:[],start:{x:0,y:0},exit:null,regions:0,map:MAP,
+    doors:[],spawns:[],items:[],glass:[],furn:[],devs:[],stairTiles:[],stairs:[],dance:[],npcs:[],goal:null,bossIn:null,start:{x:0,y:0},exit:null,regions:0,map:MAP,
     theme:M.theme||0,sign:M.sign||'HOTEL'};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const ch=MAP[y][x]||'#',i=y*w+x,cx=x*TS+8,cy=y*TS+8;
@@ -184,6 +184,10 @@ function buildLevel(MAP,M={}){
     else if(ch==='Q'||ch==='A'){L.grid[i]=4;L.devs.push({type:ch==='Q'?'terminal':'vending',x,y})}
     else if(ch==='U'||ch==='V'){L.stairTiles.push({x,y,up:ch==='U'})}
     else if(ch==='_'){L.dance.push({x,y})}
+    else if(ch==='*'){L.goal={x:cx,y:cy}}
+    else if(ch==='1'||ch==='3'){L.npcs.push({kind:ch,x:cx,y:cy})}
+    else if(ch==='2'){L.street[i]=1;L.npcs.push({kind:ch,x:cx,y:cy})}
+    else if(ch==='4'){L.street[i]=1;L.bossIn={x:cx,y:cy}}
     else if(ENEMY_CH[ch])L.spawns.push({type:ENEMY_CH[ch],x:cx,y:cy});
     else if(ITEM_CH[ch])L.items.push({id:ITEM_CH[ch],x:cx,y:cy});
   }

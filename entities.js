@@ -55,6 +55,7 @@ function updatePlayer(dt){
   p.cd-=dt;p.swingT-=dt;p.inv-=dt;p.dashCd-=dt;p.energy=Math.min(100,p.energy+dt*3);
   if(p.anim){p.anim.t-=dt;if(p.anim.t<=0)p.anim=null}
   if(p.exec){updateExec(p,dt);return}
+  if(G.walk&&G.walk.frozen){p.moving=false;for(const k of['atk','exe','thr','imp'])IN.take(k);return}
   const mv=IN.move(),ml=Math.hypot(mv.x,mv.y);
   if(IN.mode==='mouse'&&IN.mouse.moved){const w=screenToWorld(IN.mouse.x,IN.mouse.y);p.a=Math.atan2(w.y-p.y,w.x-p.x)}
   else if(IN.aim.active)p.a=assistAim(p,Math.atan2(IN.aim.y,IN.aim.x),.28,330);
@@ -67,7 +68,7 @@ function updatePlayer(dt){
   const ox=p.x,oy=p.y;moveEnt(p,dt,vx,vy,true);
   const d=Math.hypot(p.x-ox,p.y-oy);p.walk+=d*.38;p.moving=d>.05;if(p.moving)p.ma=Math.atan2(p.y-oy,p.x-ox);
   footprints(p,d);
-  if(G.scan){IN.take('atk');IN.take('exe');IN.take('thr');return}
+  if(G.scan||G.walk){IN.take('atk');IN.take('exe');IN.take('thr');if(G.walk)IN.take('imp');return}
   if(p.carry)holdCarry(p);
   if(IN.take('exe')&&!p.carry){const dn=findDowned(p);if(dn)startExec(p,dn)}
   if(IN.take('atk')||IN.held.atk&&!p.carry||IN.aim.fire)attack(p);

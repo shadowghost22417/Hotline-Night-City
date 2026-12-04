@@ -2,7 +2,7 @@
 // HOTLINE NC — menus, loadout clinic, HUD, results
 const $=id=>document.getElementById(id);
 const UI={
-  screens:['title','missions','style','scene','loadout','dead','pause','results','breach'],
+  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending'],
   show(id){for(const s of this.screens)$(s).classList.toggle('hidden',s!==id)},
   hud(on){$('hud').classList.toggle('hidden',!on);if(!on){$('hackBar').classList.add('hidden')}$('tbtns').classList.toggle('hidden',!on);document.body.classList.toggle('playing',on);if(!on)IN.reset()},
   init(){
@@ -32,13 +32,14 @@ const UI={
     tap('bPLoadout',()=>this.openLoadout());
     const zl=()=>$('bZoom').textContent='ZOOM: '+ZOOMS[ZOOM].id;zl();tap('bZoom',()=>{setZoom(ZOOM+1);zl()});
     tap('bSound',()=>{SFX.setMuted(!SFX.muted);$('bSound').textContent='SOUND: '+(SFX.muted?'OFF':'ON')});
-    tap('bPTitle',()=>{G.state='title';this.hud(false);this.show('title')});
+    tap('bPTitle',()=>{if(G.walk)WALK.stop();G.state='title';this.hud(false);this.show('title')});
     tap('bRetry',()=>newRun());
     tap('bResLoadout',()=>this.openLoadout());
-    tap('bResTitle',()=>this.openMissions());
+    tap('bResTitle',()=>{const S=STORY[curMission().id];if(!G.noStory&&S&&S.after&&!PROG.walks[S.after])WALK.start(S.after,()=>this.openMissions());else this.openMissions()});
+    tap('bShop',()=>this.openShop(()=>this.openMissions()));tap('bShopLeave',()=>{const f=this._shopClose;this._shopClose=null;if(f)f()});
     this.buildLoadout();
   },
-  openMissions(){G.state='missions';this.hud(false);this.show('missions');const list=$('msList');list.innerHTML='';
+  openMissions(){G.state='missions';this.hud(false);this.show('missions');$('bShop').classList.toggle('hidden',!PROG.walks.market);const list=$('msList');list.innerHTML='';
     MISSIONS.forEach((M,i)=>{const locked=i>=PROG.unlocked,b=document.createElement('button');b.className='ms'+(locked?' locked':'');
       const best=PROG.best[M.id];
       b.innerHTML=`<span class="msN">${i+1}</span><span class="msB"><span class="msT">${locked?'LOCKED':M.name}</span><span class="msD">${locked?'Finish the previous job first.':M.blurb}</span>
@@ -60,7 +61,21 @@ const UI={
     const c1=$('stChar').getContext('2d');c1.imageSmoothingEnabled=false;c1.clearRect(0,0,72,72);c1.save();c1.translate(36,36);c1.rotate(-Math.PI/2);c1.scale(2.5,2.5);
     c1.drawImage(charSprite('player','fist',''),-12,-12);c1.restore();
     const c2=$('stCar').getContext('2d');c2.imageSmoothingEnabled=false;c2.clearRect(0,0,56,34);c2.drawImage(carSprite(),5,5)},
-  startMission(i){G.mi=i;G.noStory=false;const S=STORY[MISSIONS[i].id];SCENE.play('apartment',S&&S.pre,()=>this.openLoadout())},
+  startMission(i){const prev=i>0&&STORY[MISSIONS[i-1].id];
+    if(prev&&prev.after&&!PROG.walks[prev.after]){WALK.start(prev.after,()=>this.startMission(i));return}   // the story walk you skipped comes first
+    G.mi=i;G.noStory=false;const S=STORY[MISSIONS[i].id];SCENE.play('apartment',S&&S.pre,()=>this.openLoadout())},
+  // Ito's shop: implants and decks for eddies
+  openShop(onClose){this._shopClose=onClose;G.state='shop';this.hud(false);this.show('shop');this.buildShop()},
+  buildShop(){$('shEd').textContent='EDDIES  €$ '+PROG.eddies.toLocaleString('en-US');const L=$('shList');L.innerHTML='';
+    for(const id in IMPLANTS){const I=IMPLANTS[id];if(I.locked||!I.price)continue;const own=PROG.owns(id),b=document.createElement('button');
+      b.className='card imp'+(own?' sel':'')+(!own&&PROG.eddies<I.price?' locked':'');
+      b.innerHTML=`<img alt="" src="${spriteURL(implantIcon(id),3)}"><span><span class="cn">${I.name}</span><span class="cs">${own?'OWNED':'€$ '+I.price.toLocaleString('en-US')}</span></span>`;
+      b.addEventListener('click',()=>{SFX.init();$('shInfo').innerHTML=`<b>${I.name}</b><br>${I.desc}`;if(own)return;
+        if(PROG.buy(id)){SFX.play('select');this.buildShop();$('shInfo').innerHTML=`<b>${I.name}</b> installed at the clinic. Pick it in your loadout.`}
+        else{SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}});
+      L.appendChild(b)}
+    if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Cash first. Questions never."'},
+  ending(f){G.state='ending';this.hud(false);this.show('ending');const b=$('bEnd');b.onclick=e=>{e.preventDefault();SFX.init();SFX.play('select');this.openMissions();if(f&&f!==this.openMissions)f()}},
   openLoadout(){G.state='loadout';this.hud(false);this.show('loadout');this.refreshLoadout()},
   info(name,txt){$('loInfo').innerHTML=`<b>${name}</b><br>${txt}`},
   buildLoadout(){
@@ -77,6 +92,7 @@ const UI={
         b.innerHTML=`<img alt="" src="${spriteURL(implantIcon(id),3)}"><span><span class="cn">${I.name}</span><span class="cs">${I.slot==='deck'?I.ram+' RAM · '+I.slots+' slots':I.active?'active':'passive'}</span></span><span class="cc">${I.cost}</span>`;
         b.addEventListener('click',()=>{SFX.init();const imp=G.loadout.imp;
           if(I.locked&&!PROG.deck){SFX.play('deny');this.info('LOCKED','Defeat the Antagonist to tear this deck out of his chassis.');return}
+          if(!PROG.owns(id)){SFX.play('deny');this.info(I.name,`Not installed yet. Buy it at Ito's shop in the night market · €$ ${I.price.toLocaleString('en-US')}`);return}
           if(imp[s.id]===id){imp[s.id]=null;SFX.play('click')}
           else{const old=imp[s.id];imp[s.id]=id;if(implantLoad(imp)>LOAD_MAX){imp[s.id]=old;SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny');
               this.info('SYSTEM OVERLOAD','Not enough system capacity &mdash; remove another implant first.');return}
@@ -102,7 +118,9 @@ const UI={
   refreshLoadout(){
     document.querySelectorAll('#loWeapons .card').forEach(b=>b.classList.toggle('sel',b.dataset.w===G.loadout.weapon));
     const imp=G.loadout.imp;document.querySelectorAll('#loImplants .card').forEach(b=>b.classList.toggle('sel',Object.values(imp).includes(b.dataset.i)));
-    document.querySelectorAll('#loImplants .card[data-i]').forEach(b=>{const I=IMPLANTS[b.dataset.i];if(!I.locked)return;
+    document.querySelectorAll('#loImplants .card[data-i]').forEach(b=>{const I=IMPLANTS[b.dataset.i];
+      if(!I.locked){const own=PROG.owns(b.dataset.i);b.classList.toggle('locked',!own);
+        b.querySelector('.cs').textContent=own?(I.slot==='deck'?I.ram+' RAM · '+I.slots+' slots':I.active?'active':'passive'):'€$ '+I.price.toLocaleString('en-US')+' · ITO';return}
       b.classList.toggle('locked',!PROG.deck);b.querySelector('.cs').textContent=PROG.deck?`${I.ram} RAM · ${I.slots}+1 slots`:'LOCKED · BEAT THE BOSS'});
     document.querySelectorAll('#loImplants .card[data-h]').forEach(b=>b.classList.toggle('sel',G.loadout.hacks.includes(b.dataset.h)));
     const D=deckDef();$('qhCount').textContent=D?`${G.loadout.hacks.length}/${D.slots}`:'(no deck)';

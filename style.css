@@ -239,3 +239,12 @@ body.touch.playing #tbtns{display:block}
 #brDae div.ok{border-color:#7dff6a;background:#0d2e22}#brDae div.ok span{color:#7dff6a}
 #brMsg{font-size:11px;color:var(--cyan);min-height:16px}
 @media (max-height:700px){#brGrid{grid-template-columns:repeat(5,52px)}#breach #brGrid .brC{width:52px;height:44px}}
+
+/* story walks: no combat UI */
+body.walk #tAttack,body.walk #tHack,body.walk #tImplant,body.walk #tThrow,body.walk #tRestart,body.walk #hudImplant,body.walk #hudWeapon,body.walk #hudScore{display:none!important}
+/* Ito's shop */
+#shEd{font-family:var(--px);font-size:16px;color:var(--yellow)}
+#shList{display:grid;grid-template-columns:repeat(3,minmax(0,300px));gap:10px}
+#shInfo{font-size:22px;max-width:760px;text-align:center;min-height:60px;color:#cfc6e6}
+#shInfo b{font-family:var(--px);font-size:13px;color:#7dff6a}
+#endTxt{font-size:26px;text-align:center;color:#cfc6e6;max-width:640px}
