@@ -43,9 +43,18 @@ function updateCamera(dt){
 const FKEYS=['L','levelC','lightC','enemies','doors','pickups','bullets','thrown','grenades','cleared','devices','secOff'];
 function makeFloor(i){
   const M=curMission(),L=buildLevel(M.floors[i],M);GORE.init(L);
-  return{L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
+  const F={L,levelC:bakeLevel(L),lightC:bakeLight(L),gore:GORE.snapshot(),doors:L.doors,
     enemies:L.spawns.map(s=>spawnEnemy(s.type,s.x,s.y)),pickups:L.items.map(it=>({x:it.x,y:it.y,w:newWeapon(it.id),a:rnd(6.28)})),
-    bullets:[],thrown:[],grenades:[],cleared:false,secOff:false,devices:makeDevices(L)}}
+    bullets:[],thrown:[],grenades:[],cleared:false,secOff:false,devices:makeDevices(L)};
+  placeLoot(M,i,L,F);if(M.id==='lab')for(const e of F.enemies)if(e.type==='merc'&&Math.random()<.4)e.weapon=newWeapon('smartsmg');
+  return F}
+// extra weapons scattered per floor: same spots every run (seeded), open floor, away from the entrance and other things
+function placeLoot(M,i,L,F){const ids=(M.loot||[])[i];if(!ids)return;let seed=[...(M.id+i)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
+  const rnd2=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296,taken=[L.start,...L.spawns,...L.items,...L.stairs];
+  for(const id of ids)for(let t=0;t<400;t++){const tx=1+Math.floor(rnd2()*(L.w-2)),ty=1+Math.floor(rnd2()*(L.h-2)),k=ty*L.w+tx;
+    if(L.grid[k]||L.street[k]||L.door[k]||[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>L.grid[k+dx+dy*L.w]))continue;
+    const x=tx*TS+8,y=ty*TS+8;if(taken.some(o=>o&&Math.hypot(o.x-x,o.y-y)<40))continue;taken.push({x,y});
+    F.pickups.push({x,y,w:newWeapon(id),a:rnd(6.28)});break}}
 function useFloor(i){G.fi=i;const F=G.floors[i];for(const k of FKEYS)G[k]=F[k];GORE.restore(F.gore)}
 function stashFloor(){const F=G.floors[G.fi];for(const k of FKEYS)F[k]=G[k];F.gore=GORE.snapshot()}
 // living fighters on this floor (the informant doesn't fight, phantoms aren't there)

@@ -86,7 +86,7 @@ const CHAR={
   thug:{body:'#e9e4ef',bodyD:'#9d97a8',head:'#2b1b12',skin:'#a8714b',pants:'#2c2c38'},
   ganger:{body:'#ffd23f',bodyD:'#a8821a',head:'#3a1d2f',hair:'#ff3cac',skin:'#d39a77',pants:'#2a1d3a'},
   merc:{body:'#5d6b80',bodyD:'#363f4e',head:'#2a313c',skin:'#b98763',visor:'#ff2340',pants:'#161a22',trim:'#ff2340'},
-  dog:{body:'#6a5442',bodyD:'#3f3126',head:'#56443a',pants:'#2a2018'},
+  dog:{body:'#8d95a3',bodyD:'#3a404c',head:'#5a606c',pants:'#1a1d24'},
   heavy:{body:'#4b5a44',bodyD:'#2b3427',head:'#1d231b',skin:'#a87a58',visor:'#ffe44d',pants:'#1a1d18',trim:'#ffe44d'},
   netrunner:{body:'#2b2f3a',bodyD:'#171a21',head:'#0f1116',skin:'#c99a7a',visor:'#05d9e8',pants:'#14161c'},
   informant:{body:'#3a3f5c',bodyD:'#22263a',head:'#1a1410',skin:'#d9a888',pants:'#15171f',trim:'#e8e0d0'},
@@ -114,13 +114,18 @@ function charSprite(type,pose,fr=''){return spr('c'+type+pose+fr,()=>{
     p.ell(12,12,3.6,3.6,Md);p.ell(12,12,2.8,2.8,Ml);p.rect(13,11,3,2,'#111');p.rect(14,11,2,1,R);
     p.dot(7,12,R);p.dot(8,11,'#ff8090');for(let i=0;i<3;i++)p.dot(4,9+i*3,Ml);
     return c}
-  if(type==='dog'){
-    p.line(5,12,1,10,C.bodyD,2);
-    p.ell(11,12,6.5,3.6,C.bodyD);p.ell(11.5,11.6,5.8,2.9,C.body);
-    p.rect(9,9,6,1,PAL.steel[3]);p.dot(12,9,PAL.cyan); // cyber spine
-    p.ell(18.5,12,3.2,2.8,C.head);p.rect(20,11,3,2,'#1a120c');p.dot(22,11,'#000');
-    p.rect(17,8,2,1,C.bodyD);p.rect(17,15,2,1,C.bodyD);
-    p.dot(19,10,PAL.yellow);p.dot(19,13,PAL.yellow);
+  if(type==='dog'){ // chrome mech-hound: servo legs, armoured hull, sensor bar instead of eyes
+    const k=fr==='S'?2:0,J='#1a1d24';
+    for(const[hx,hy,fx,fy]of[[8,9,5-k,4],[8,15,5+k,20],[15,9,18+k,4],[15,15,18-k,20]]){const mx=(hx+fx)/2+(fx>hx?1:-1),my=(hy+fy)/2;
+      p.line(hx,hy,mx,my,PAL.steel[3],2);p.line(mx,my,fx,fy,PAL.steel[2]);p.dot(mx,my,J);p.dot(fx,fy,PAL.steel[1])}
+    p.line(5,12,1,11,J,1);p.dot(1,11,PAL.red);                                   // cable tail
+    p.rect(6,8,11,8,J);p.rect(7,9,9,6,C.bodyD);p.rect(8,9,7,5,C.body);           // hull
+    p.rect(8,11,7,1,'#2a2f3a');p.rect(9,9,1,5,'#2a2f3a');p.rect(13,9,1,5,'#2a2f3a');// plate seams
+    p.rect(8,12,7,1,PAL.cyan);                                                   // glowing spine
+    p.rect(16,10,3,4,J);                                                         // neck piston
+    p.rect(18,9,5,6,C.head);p.rect(18,9,5,1,PAL.steel[1]);p.rect(22,10,2,4,'#2a2f3a'); // angular snout
+    p.rect(20,10,1,4,PAL.red);p.dot(20,9,'#ff8090');                              // sensor bar
+    p.rect(23,11,1,2,'#c8cdd4');                                                  // jaw blades
     return c}
   const arm=(x0,y0,x1,y1)=>p.line(x0,y0,x1,y1,C.bodyD,2);
   const hand=(x,y,r=1.4,col=C.skin)=>p.ell(x,y,r,r,col);
@@ -161,14 +166,15 @@ function corpseSprite(type,variant,pose=0){return spr('k'+type+variant+pose,()=>
     p.line(25,17,29,22,C.bodyD,2);p.dot(30,23,PAL.steel[1]);p.dot(12,20,PAL.steel[2]);p.dot(27,9,PAL.steel[2]);p.rect(18,13,3,1,'#111');return c}
   const ragged=(x,dir)=>{for(let y=6;y<=22;y++){p.dot(x+((y*7)%3)*dir,y,B[(y%3)+2]);if(y%4===0)p.dot(x+3*dir,y,GUTS)}
     p.line(x+dir,12,x+5*dir,10,GUTS,2);p.line(x+5*dir,10,x+7*dir,13,GUTS_D);p.dot(x+2*dir,16,BONE)};
-  if(type==='dog'){
-    p.line(13,17,10,23,C.bodyD,2);p.line(17,17,16,24,C.bodyD,2);p.line(21,17,22,24,C.bodyD,2);p.line(24,16,28,21,C.bodyD,2);
-    p.line(9,14,4,16,C.bodyD,2);p.ell(18,14,8,4.8,C.bodyD);p.ell(18,13,7,3.7,C.body);p.rect(15,11,6,1,PAL.steel[3]);
-    if(variant==='headless'){p.ell(26,13,2,2.6,B[3]);p.dot(26,13,BONE)}
-    else if(variant==='crushed'){p.ell(29,13,4.4,3.8,B[2]);p.ell(29.5,13,2.6,2.2,B[3]);p.dot(28,12,BRAIN);p.dot(31,14,BONE)}
-    else{p.ell(28,13,3.6,3.1,C.head);p.rect(31,13,3,2,'#2a1a12');p.rect(30,15,2,1,'#c33');p.dot(28,11,PAL.yellow)}
-    if(variant==='upper'){p.g.clearRect(0,0,18,28);ragged(18,1)}
-    if(variant==='lower'){p.g.clearRect(19,0,21,28);ragged(18,-1)}
+  if(type==='dog'){ // wrecked mech-hound: scattered servo legs, oil, cracked hull
+    const J='#1a1d24',OIL='#0d0b10';p.ell(18,15,10,5,'rgba(13,11,16,.75)');
+    for(const[a,b2,c2,d2]of[[13,17,9,23],[17,17,17,25],[22,17,24,24],[24,11,29,6]]){p.line(a,b2,c2,d2,PAL.steel[3],2);p.dot(c2,d2,PAL.steel[1])}
+    p.rect(11,10,13,8,J);p.rect(12,11,11,6,C.bodyD);p.rect(13,11,9,4,C.body);p.line(14,11,19,16,OIL);p.rect(13,14,9,1,'#0a3a40');
+    if(variant==='headless'){p.ell(26,14,2,2,OIL);p.dot(26,13,PAL.yellow);p.dot(27,15,PAL.cyan)}
+    else if(variant==='crushed'){p.ell(28,14,4,3,'#2a2f3a');p.dot(27,13,PAL.steel[1]);p.dot(30,15,PAL.red);p.dot(29,12,PAL.yellow)}
+    else{p.rect(25,11,5,6,C.head);p.rect(25,11,5,1,PAL.steel[1]);p.rect(27,12,1,4,'#401018')}
+    if(variant==='upper'){p.g.clearRect(0,0,18,28);p.line(18,10,18,18,PAL.yellow);p.dot(17,13,PAL.cyan)}
+    if(variant==='lower'){p.g.clearRect(19,0,21,28);p.line(18,10,18,18,PAL.yellow);p.dot(19,15,PAL.cyan)}
     return c}
   const skin=C.skin,hair=C.hair||(type==='thug'?shade(skin,-.35):C.head),sleeve=C.bodyD,shoe='#120e16',pants=C.pants;
   const limb=(pts,col,w)=>{for(let i=0;i<pts.length-1;i++)p.line(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],col,w)};
@@ -215,7 +221,7 @@ function gibSprite(kind,type){return spr('g'+kind+type,()=>{
   const C=CHAR[type]||CHAR.thug,B=PAL.blood;let c,p;
   switch(kind){
     case 'head':c=mk(9,9);p=P(c);p.ell(4.5,4.5,3.3,3.3,type==='thug'?C.skin:C.head);p.rect(1,3,2,3,B[3]);
-      if(C.visor)p.rect(6,3,1,3,C.visor);if(C.hair)p.line(2,4,7,4,C.hair);if(type==='dog'){p.rect(6,4,2,2,'#c33')}break;
+      if(C.visor)p.rect(6,3,1,3,C.visor);if(C.hair)p.line(2,4,7,4,C.hair);if(type==='dog'){p.rect(6,4,2,2,PAL.red)}break;
     case 'arm':c=mk(9,4);p=P(c);p.line(0,2,6,2,C.bodyD,2);p.ell(7,2,1.4,1.4,C.skin||C.body);p.rect(0,1,1,2,B[3]);break;
     case 'leg':c=mk(10,4);p=P(c);p.line(0,2,8,2,C.pants||'#222',2);p.rect(8,1,2,3,'#111');p.rect(0,1,1,2,B[3]);break;
     case 'gut':c=mk(11,6);p=P(c);p.line(0,3,3,1,GUTS,2);p.line(3,1,6,4,GUTS,2);p.line(6,4,10,2,GUTS,2);p.dot(3,2,GUTS_D);p.dot(7,3,GUTS_D);p.dot(0,3,PAL.blood[3]);break;
@@ -228,7 +234,7 @@ function gibSprite(kind,type){return spr('g'+kind+type,()=>{
   return c})}
 
 // ---------- weapons (facing +x) ----------
-const WSPR={katana:{gx:2,gy:2},pipe:{gx:2,gy:1},pistol:{gx:1,gy:2},shotgun:{gx:4,gy:2},smg:{gx:3,gy:2},whisper:{gx:1,gy:2},knives:{gx:1,gy:2},knife1:{gx:1,gy:1},frag:{gx:1,gy:1},emp:{gx:1,gy:1}};
+const WSPR={katana:{gx:2,gy:2},pipe:{gx:2,gy:1},pistol:{gx:1,gy:2},shotgun:{gx:4,gy:2},smg:{gx:3,gy:2},whisper:{gx:1,gy:2},knives:{gx:1,gy:2},knife1:{gx:1,gy:1},frag:{gx:1,gy:1},emp:{gx:1,gy:1},baton:{gx:2,gy:1},chainblade:{gx:2,gy:3},revolver:{gx:1,gy:3},rail:{gx:3,gy:3},bolt:{gx:3,gy:5},smartsmg:{gx:3,gy:2},boltammo:{gx:1,gy:1}};
 function weaponSprite(id){return spr('w'+id,()=>{let c,p;
   switch(id){
     case 'katana':c=mk(23,5);p=P(c);p.rect(0,1,4,3,'#1c1a1f');p.dot(1,2,'#3b3740');p.dot(3,2,'#3b3740');p.rect(4,0,1,5,'#5d5864');
@@ -241,6 +247,16 @@ function weaponSprite(id){return spr('w'+id,()=>{let c,p;
     case 'knives':c=mk(9,5);p=P(c);for(let i=0;i<3;i++){p.rect(0,i*2,3,1,'#2a2228');p.line(3,i*2,8-i,i*2,PAL.steel[i?1:0])}break;
     case 'frag':c=mk(6,6);p=P(c);p.ell(3,3,2.6,2.6,'#3c5a2a');p.rect(1,2,4,1,'#2a4020');p.rect(2,0,2,1,PAL.steel[2]);p.dot(4,0,PAL.yellow);break;
     case 'emp':c=mk(6,6);p=P(c);p.ell(3,3,2.6,2.6,'#1d2a3c');p.rect(1,3,4,1,PAL.cyan);p.rect(2,0,2,1,PAL.steel[2]);p.dot(3,2,'#d8fbff');break;
+    case 'baton':c=mk(15,4);p=P(c);p.rect(0,1,5,2,'#1c1a1f');p.rect(5,1,9,2,'#2a2f3a');p.rect(5,1,9,1,PAL.steel[2]);p.dot(14,1,PAL.cyan);p.dot(14,2,'#d8fbff');p.dot(9,2,PAL.cyan);break;
+    case 'chainblade':c=mk(21,6);p=P(c);p.rect(0,2,4,2,'#1c1a1f');p.rect(4,1,3,4,'#3a2a20');p.rect(7,1,13,4,PAL.steel[3]);p.rect(8,2,11,2,PAL.steel[1]);
+      for(let x=7;x<20;x+=2){p.dot(x,0,'#c8cdd4');p.dot(x+1,5,'#c8cdd4')}p.dot(5,2,PAL.orange);break;
+    case 'revolver':c=mk(12,6);p=P(c);p.rect(0,2,3,3,'#5a3a24');p.ell(5,3,2.2,2.2,PAL.steel[2]);p.rect(6,2,6,2,PAL.steel[1]);p.rect(6,2,6,1,'#e0e4ea');p.dot(11,3,'#111');p.dot(5,3,PAL.steel[3]);break;
+    case 'rail':c=mk(22,6);p=P(c);p.rect(0,2,5,3,'#1c1a1f');p.rect(5,1,8,4,'#2a2f3a');p.rect(13,2,9,1,PAL.steel[2]);p.rect(13,4,9,1,PAL.steel[2]);
+      for(let x=7;x<13;x+=2)p.dot(x,2,PAL.cyan);p.dot(21,3,'#9fe8f2');break;
+    case 'bolt':c=mk(16,10);p=P(c);p.rect(0,4,6,2,'#3a2a20');p.rect(6,4,8,2,'#2a2f3a');p.line(11,0,13,5,PAL.steel[2]);p.line(11,9,13,5,PAL.steel[2]);
+      p.line(11,0,11,9,'#8d96a3');p.rect(8,4,8,1,'#c8cdd4');p.dot(15,4,PAL.red);break;
+    case 'boltammo':c=mk(9,3);p=P(c);p.rect(0,1,7,1,'#c8cdd4');p.dot(8,1,PAL.red);p.dot(0,0,'#8d96a3');p.dot(0,2,'#8d96a3');break;
+    case 'smartsmg':c=mk(14,6);p=P(c);p.rect(0,1,10,3,'#20262e');p.rect(5,4,2,2,'#1a1d24');p.rect(10,2,4,1,PAL.steel[2]);p.rect(2,1,6,1,PAL.lime);p.dot(9,2,PAL.lime);p.rect(0,1,2,3,'#3a4050');break;
     case 'smg':c=mk(14,6);p=P(c);p.rect(0,1,10,3,'#262b36');p.rect(5,4,2,2,'#1a1d24');p.rect(10,2,4,1,PAL.steel[2]);p.dot(3,2,PAL.red);p.rect(0,1,2,3,'#3a4050');break;
   }
   return c})}

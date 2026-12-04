@@ -76,7 +76,7 @@ const GORE={
         if(this.solid(nx,ny)){
           if(b.smash&&sp>90){this.blood(b.x,b.y,Math.atan2(b.vy,b.vx),2.4,50,170);this.wallSplat(nx,ny);G.shake+=4;SFX.play('splat');
             for(let i=0;i<3;i++)this.gib(b.x,b.y,Math.atan2(-b.vy,-b.vx)+rnd(-1,1),rnd(60,140),pick(['bone','meat','meat']),'thug')}
-          b.vx*=-.12;b.vy*=-.12;
+          if(b.pin){b.vx=b.vy=0;b.pin=false;this.wallSplat(nx,ny);this.blood(b.x,b.y,Math.atan2(b.vy,b.vx),1.2,20,80);SFX.play('clank')}else{b.vx*=-.12;b.vy*=-.12}
         }else{
           // drag smear behind a sliding body
           if(sp>25){const g=this.g,r=sp>120?2:1.5,n=Math.ceil(Math.hypot(nx-b.x,ny-b.y));g.fillStyle=BLOODS[1];
