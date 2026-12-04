@@ -150,5 +150,23 @@ const UI={
   showResults(r){
     $('resTable').innerHTML=r.rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="tot"><span>TOTAL</span><span>${r.total.toLocaleString('en-US')}</span></div>`;
     G.state='results';$('resGrade').textContent=r.grade;$('resBest').textContent=curMission().name+' · BEST '+(r.best||r.total).toLocaleString('en-US')+
-      (G.mi+1<MISSIONS.length&&PROG.unlocked>G.mi+1?' · NEXT JOB UNLOCKED':'');this.hud(false);this.show('results')},
+      (G.mi+1<MISSIONS.length&&PROG.unlocked>G.mi+1?' · NEXT JOB UNLOCKED':'');this.hud(false);this.show('results');
+    // grade ladder + what the next grade needs
+    const gi=GRADES.findIndex(g=>g[0]===r.grade),nx=GRADES[gi-1];
+    $('resLadder').innerHTML=GRADES.slice().reverse().map(g=>`<span class="${g[0]===r.grade?'hit':nx&&g[0]===nx[0]?'next':''}">${g[0]}</span>`).join('');
+    $('resNext').textContent=nx?`NEXT GRADE ${nx[0]} AT ${nx[1].toLocaleString('en-US')} · ${(nx[1]-r.total).toLocaleString('en-US')} TO GO · FASTER, LONGER COMBOS, MORE KILL STYLES`:'PERFECT RUN';
+    this.replay()},
+  // route replay: your path on each floor drawn fast-forward, kills marked
+  replay(){const cv=$('resMap'),c=cv.getContext('2d'),fl=G.floors||[];if(!fl.length)return;c.imageSmoothingEnabled=false;
+    const id=this._rp=(this._rp||0)+1,t0=performance.now(),per=3.2;
+    const step=now=>{if(this._rp!==id||G.state!=='results')return;const t=(now-t0)/1000,fi=Math.floor(t/per)%fl.length,k=Math.min(1,(t%per)/(per*.8));
+      const F=fl[fi],lc=F.levelC,s=Math.min(300/lc.width,200/lc.height),ox=(300-lc.width*s)/2,oy=(200-lc.height*s)/2;
+      c.fillStyle='#07040d';c.fillRect(0,0,300,200);c.globalAlpha=.55;c.drawImage(lc,ox,oy,lc.width*s,lc.height*s);c.globalAlpha=1;
+      const tr=G.trails[fi]||[],n=Math.floor(tr.length*k);c.strokeStyle='#05d9e8';c.lineWidth=2;c.beginPath();
+      for(let i=0;i<n;i++){const x=ox+tr[i][0]*s,y=oy+tr[i][1]*s;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+      if(n){const h=tr[n-1];c.fillStyle='#ffffff';c.fillRect(ox+h[0]*s-2,oy+h[1]*s-2,4,4)}
+      const km=G.killMarks[fi]||[],kn=Math.ceil(km.length*k);c.fillStyle='#ff2a50';
+      for(let i=0;i<kn;i++){const x=Math.round(ox+km[i][0]*s),y=Math.round(oy+km[i][1]*s);c.fillRect(x-2,y-2,1,1);c.fillRect(x-1,y-1,3,3);c.fillRect(x+2,y+2,1,1);c.fillRect(x+2,y-2,1,1);c.fillRect(x-2,y+2,1,1)}
+      $('resMapL').textContent=`FLOOR ${fi+1}/${fl.length} · ROUTE + ${km.length} KILLS`;requestAnimationFrame(step)};
+    requestAnimationFrame(step)},
 };

@@ -288,6 +288,7 @@ function execAnim(p,o){
 function hurtPlayer(kind,ang){
   const p=G.player;if(!p.alive)return'miss';
   if(p.inv>0||p.dashT>0)return'inv';
+  if(ang!==undefined)G.hurt.push({a:ang+Math.PI,t:1});   // damage direction indicator
   if(p.plates>0){p.plates--;p.inv=.8;GORE.spark(p.x,p.y,28,PAL.cyan,170);SFX.play('plate');G.flash=.3;G.flashCol='#05d9e8';G.shake+=5;UI.msg('PLATING SHATTERED',1);return'plate'}
   killPlayer(kind,ang);return'dead'}
 function killPlayer(kind,ang){

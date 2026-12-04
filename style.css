@@ -166,6 +166,15 @@ body.touch.playing #tbtns{display:block}
 #resTable div{display:flex;justify-content:space-between;gap:30px;border-bottom:2px dotted #3b2d5a}
 #resTable div span:last-child{color:var(--yellow)}
 #resTable .tot{font-family:var(--px);font-size:16px;border:0;margin-top:10px;color:var(--pink)}
+.resG{display:flex;flex-direction:column;align-items:center;gap:18px}
+#resLadder{display:flex;gap:6px;font-family:var(--px);font-size:11px}
+#resLadder span{padding:4px 6px;border:2px solid #3b2d5a;color:#6b5a8a}
+#resLadder span.hit{color:var(--ink);background:var(--yellow);border-color:var(--yellow)}
+#resLadder span.next{color:var(--cyan);border-color:var(--cyan)}
+#resNext{font-family:var(--px);font-size:11px;color:var(--cyan);margin-top:6px}
+.resM{display:flex;flex-direction:column;align-items:center;gap:6px}
+#resMap{width:300px;height:200px;image-rendering:pixelated;border:2px solid #3b2d5a;background:#07040d}
+#resMapL{font-family:var(--px);font-size:10px;color:#6b5a8a}
 #resGrade{font-family:var(--px);font-size:100px;color:var(--yellow);text-shadow:6px 6px 0 var(--pink),12px 12px 0 #3a0b4a;transform:rotate(-8deg)}
 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 
