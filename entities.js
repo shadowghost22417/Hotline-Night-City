@@ -55,6 +55,7 @@ function updatePlayer(dt){
   p.cd-=dt;p.swingT-=dt;p.inv-=dt;p.dashCd-=dt;p.energy=Math.min(100,p.energy+dt*3);
   if(p.anim){p.anim.t-=dt;if(p.anim.t<=0)p.anim=null}
   if(p.exec){updateExec(p,dt);return}
+  if(G.walk&&G.walk.frozen){p.moving=false;for(const k of['atk','exe','thr','imp'])IN.take(k);return}
   const mv=IN.move(),ml=Math.hypot(mv.x,mv.y);
   if(IN.mode==='mouse'&&IN.mouse.moved){const w=screenToWorld(IN.mouse.x,IN.mouse.y);p.a=Math.atan2(w.y-p.y,w.x-p.x)}
   else if(IN.aim.active)p.a=assistAim(p,Math.atan2(IN.aim.y,IN.aim.x),.28,330);
@@ -67,7 +68,7 @@ function updatePlayer(dt){
   const ox=p.x,oy=p.y;moveEnt(p,dt,vx,vy,true);
   const d=Math.hypot(p.x-ox,p.y-oy);p.walk+=d*.38;p.moving=d>.05;if(p.moving)p.ma=Math.atan2(p.y-oy,p.x-ox);
   footprints(p,d);
-  if(G.scan){IN.take('atk');IN.take('exe');IN.take('thr');return}
+  if(G.scan||G.walk){IN.take('atk');IN.take('exe');IN.take('thr');if(G.walk)IN.take('imp');return}
   if(p.carry)holdCarry(p);
   if(IN.take('exe')&&!p.carry){const dn=findDowned(p);if(dn)startExec(p,dn)}
   if(IN.take('atk')||IN.held.atk&&!p.carry||IN.aim.fire)attack(p);
@@ -288,6 +289,7 @@ function execAnim(p,o){
 function hurtPlayer(kind,ang){
   const p=G.player;if(!p.alive)return'miss';
   if(p.inv>0||p.dashT>0)return'inv';
+  if(ang!==undefined)G.hurt.push({a:ang+Math.PI,t:1});   // damage direction indicator
   if(p.plates>0){p.plates--;p.inv=.8;GORE.spark(p.x,p.y,28,PAL.cyan,170);SFX.play('plate');G.flash=.3;G.flashCol='#05d9e8';G.shake+=5;UI.msg('PLATING SHATTERED',1);return'plate'}
   killPlayer(kind,ang);return'dead'}
 function killPlayer(kind,ang){
@@ -309,7 +311,7 @@ function makeNoise(x,y,r){
   for(const e of G.enemies){if(e.dead||e.state==='down'||e.state==='alert')continue;
     if(Math.hypot(e.x-x,e.y-y)<r){e.state='search';e.sx=x;e.sy=y;e.lookT=2.5;e.path=null}}}
 function knockdown(e,ang){
-  if(e.dead)return;e.act=null;e.dashT=0;e.state='down';e.downT=e.type==='informant'&&!e.talked?99:2.8;e.fallT=.22;e.beat=0;e.downA=ang;e.vx=Math.cos(ang)*140;e.vy=Math.sin(ang)*140;e.windup=0;e.path=null;e.execd=false;
+  if(e.dead)return;if(e.phantom){PSY.vanish(e);return}e.act=null;e.dashT=0;e.state='down';e.downT=e.type==='informant'&&!e.talked?99:2.8;e.fallT=.22;e.beat=0;e.downA=ang;e.vx=Math.cos(ang)*140;e.vy=Math.sin(ang)*140;e.windup=0;e.path=null;e.execd=false;
   SFX.play('punch');GORE.blood(e.x,e.y,ang,.8,6,60)}
 function hitEnemy(e,kill,ang,o={}){
   if(e.dead)return;
@@ -333,7 +335,7 @@ function hitEnemy(e,kill,ang,o={}){
   killEnemy(e,kill,ang,o);
 }
 function killEnemy(e,kill,ang,o={}){
-  if(e.dead)return;
+  if(e.dead)return;if(e.phantom){PSY.vanish(e);return}
   if(e.type==='boss'&&!o.bossFinal){if(e.state!=='down'){knockdown(e,ang);e.downT=1.9}return}
   if(e.type==='informant'&&!e.talked){if(e.state!=='down')knockdown(e,ang);return}
   if(e.type==='boss'){UI.msg('THE ANTAGONIST IS SCRAP',3);G.score+=3000;G.popups.push({x:e.x,y:e.y-20,text:'+3000',t:1.6,col:PAL.yellow});G.flash=.4;G.flashCol='#ffffff';
@@ -411,8 +413,8 @@ function randomWaypoint(e){
   return{x:e.home.x,y:e.home.y}}
 function enemyShoot(e,spread){
   const a=e.a+rnd(-spread,spread),mx=e.x+Math.cos(e.a)*13,my=e.y+Math.sin(e.a)*13;
-  G.bullets.push({x:mx,y:my,vx:Math.cos(a)*350,vy:Math.sin(a)*350,owner:'e',life:1.3,kill:'shot'});
-  GORE.flash(mx,my,12,'rgba(255,180,120,.85)');GORE.muzzle(mx,my,e.a,false);GORE.casing(e.x,e.y,e.a,false);e.recoil=.1;SFX.play('eshot');makeNoise(e.x,e.y,200)}
+  G.bullets.push({x:mx,y:my,vx:Math.cos(a)*350,vy:Math.sin(a)*350,owner:'e',life:1.3,kill:'shot',phantom:!!e.phantom});
+  GORE.flash(mx,my,12,'rgba(255,180,120,.85)');GORE.muzzle(mx,my,e.a,false);GORE.casing(e.x,e.y,e.a,false);e.recoil=.1;SFX.play('eshot');if(!e.phantom)makeNoise(e.x,e.y,200)}
 function updateEnemies(dt){
   const p=G.player;
   for(const e of G.enemies){
@@ -461,7 +463,7 @@ function updateEnemies(dt){
           const reach=e.r+p.r+(e.type==='dog'?5:8);
           if(e.windup>0){e.windup-=dt;
             if(e.windup<=0){e.swingT=.15;e.swingDir*=-1;e.atkCd=.55;SFX.play(e.type==='dog'?'bite':'swing');
-              if(d<reach+4&&angDiff(e.a,ap)<1.3)hurtPlayer(e.type==='dog'?'bite':'blunt',ap)}}
+              if(d<reach+4&&angDiff(e.a,ap)<1.3){if(e.phantom)PSY.hit(ap);else hurtPlayer(e.type==='dog'?'bite':'blunt',ap)}}}
           else if(d<reach&&e.atkCd<=0)e.windup=e.type==='dog'?.13:.24;
           else if(d>=reach-2){vx=Math.cos(ap)*T.chase;vy=Math.sin(ap)*T.chase}
         }
@@ -525,7 +527,7 @@ function updateBullets(dt){
       if(v===2)breakGlass(tx,ty,b.vx,b.vy);
       if(hitDoor(G.doors,px,py,b.x,b.y)){GORE.spark(px,py,4,'#ffd27a',60);b.dead=1;break}
       if(b.owner==='p'||b.owner==='b'){for(const e of G.enemies){if(e.dead||e===b.src)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){hitEnemy(e,b.kill,ang,b.owner==='b'?{berserk:true,kk:b.kk}:{silent:!!b.silent&&e.state!=='alert'});b.dead=1;break}}}
-      else if(p.alive&&Math.hypot(p.x-b.x,p.y-b.y)<p.r+1){const r=hurtPlayer('shot',ang);if(r!=='inv')b.dead=1}
+      else if(p.alive&&Math.hypot(p.x-b.x,p.y-b.y)<p.r+1){if(b.phantom){PSY.hit(ang);b.dead=1;break}const r=hurtPlayer('shot',ang);if(r!=='inv')b.dead=1}
     }
   }
   G.bullets=G.bullets.filter(b=>!b.dead);
@@ -622,6 +624,8 @@ function drawEntities(ctx){
     const pose=enemyPose(e),W=e.weapon?WEAPONS[e.weapon.id]:null;
     if(e.fly){ctx.fillStyle='rgba(0,0,0,.35)';pdisc(ctx,e.x+3,e.y+6,4);const bob=Math.round(Math.sin(G.t*9+e.home.x));e.y+=bob;
       drawChar(ctx,e,e.type,pose,null,enemyAnim(e,pose,W));e.y-=bob;continue}
+    // red ground marker under every living enemy: readable in a crowd
+    if(e.type!=='boss'){const r=e.type==='dog'?5:6;ctx.drawImage(ringSprite(r,e.state==='alert'?'#ff2a50':'rgba(255,42,80,.6)'),Math.round(e.x)-r-1,Math.round(e.y)-r-1)}
     drawChar(ctx,e,e.type,pose,e.weapon&&e.weapon.id,enemyAnim(e,pose,W));
     if(e.stun>0&&e.armor===0){ctx.fillStyle=PAL.yellow;ctx.fillRect(Math.round(e.x)-1,Math.round(e.y)-10,2,2)}
     if(e.type==='boss'){drawBossHud(ctx,e);drawBossTele(ctx,e)}
@@ -636,10 +640,16 @@ function drawEntities(ctx){
   for(const a of G.after){const k=Math.max(0,a.t/a.life);if(k<.6)continue;ctx.globalAlpha=(k-.6)*.9;drawRot(ctx,tint(charSprite('player',a.pose,a.fr||''),a.col),a.x,a.y,a.a,12,12)}
   ctx.globalAlpha=1;
   if(p.alive){
+    // you: bright pulsing ring (violet while plating holds) + an arrow when it gets crowded
+    const pr=Math.sin(G.t*5)>0?10:11;ctx.fillStyle='rgba(5,217,232,.16)';pdisc(ctx,p.x,p.y,pr-1);
+    for(const[r,c]of[[pr,'#05d9e8'],[pr-1,'rgba(255,255,255,.8)']])ctx.drawImage(ringSprite(r,c),Math.round(p.x)-r-1,Math.round(p.y)-r-1);
+    if(p.plates>0)ctx.drawImage(ringSprite(7,'rgba(200,120,255,.9)'),Math.round(p.x)-8,Math.round(p.y)-8);
     if(p.inv>0&&p.plates===0&&p.dashT<=0&&Math.sin(G.t*40)>0)ctx.globalAlpha=.5;
     drawChar(ctx,p,'player',poseOf(p),p.weapon&&p.weapon.id,playerAnim(p));
     ctx.globalAlpha=1;
-    if(p.plates>0)ctx.drawImage(ringSprite(8,'rgba(177,74,237,.75)'),Math.round(p.x)-9,Math.round(p.y)-9);
+    let crowd=0;for(const e of G.enemies)if(!e.dead&&Math.abs(e.x-p.x)<80&&Math.abs(e.y-p.y)<80)crowd++;
+    if(crowd>=4&&!p.exec){const b=Math.round(Math.sin(G.t*8)*1.5),x=Math.round(p.x),y=Math.round(p.y)-17+b;ctx.fillStyle=PAL.cyan;
+      ctx.fillRect(x-3,y,7,1);ctx.fillRect(x-2,y+1,5,1);ctx.fillRect(x-1,y+2,3,1);ctx.fillRect(x,y+3,1,1)}
     if(p.exec&&p.exec.mode==='tap'&&p.exec.phase!=='end'){const big=p.exec.strikeT>0||Math.sin(G.t*14)>0;
       drawText(ctx,'TAP!',p.x,p.y-24-(big?1:0),big?PAL.yellow:'#ffffff',big?2:1);
       const n=p.exec.n,w=n*3;for(let i=0;i<n;i++){ctx.fillStyle=i<p.exec.hits?PAL.red:'#3b2d5a';ctx.fillRect(Math.round(p.x-w/2+i*3),Math.round(p.y-13),2,2)}}}

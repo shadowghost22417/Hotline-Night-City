@@ -4,13 +4,14 @@
 const DEV_ACTIONS={
   camera:['loop'],
   turret:['friendly','shutdown'],
-  terminal:['lockdown','overload'],
+  terminal:['breach','lockdown','overload'],
   vending:['detonate'],
 };
 Object.assign(HACKS,{
   loop:{name:'LOOP FEED',ram:1,t:.5,dev:true,desc:'Camera shows a loop. Off for good.'},
   friendly:{name:'FRIENDLY FIRE',ram:2,t:.9,dev:true,desc:'Turret switches sides.'},
   shutdown:{name:'SHUT DOWN',ram:1,t:.5,dev:true,desc:'Turret goes dark.'},
+  breach:{name:'BREACH',ram:1,t:.4,dev:true,desc:'Jack into the network: solve the code matrix for big bonuses.'},
   lockdown:{name:'LOCKDOWN',ram:1,t:.4,dev:true,desc:'Seals the nearest door for 8 s.'},
   overload:{name:'OVERLOAD',ram:1,t:.4,dev:true,desc:'Loud flash. Everyone nearby comes to look.'},
   detonate:{name:'DETONATE',ram:2,t:.7,dev:true,desc:'Blows the machine up. Anyone close dies.'},
@@ -39,6 +40,7 @@ function boom(x,y,r,o={}){
 
 function applyDevHack(id,d){
   switch(id){
+    case 'breach':BREACH.start(d);break;
     case 'loop':d.off=true;SFX.play('click');G.popups.push({x:d.x,y:d.y-10,text:'LOOPED',t:.8,col:PAL.cyan});break;
     case 'shutdown':d.off=true;SFX.play('chronoEnd');GORE.spark(d.x,d.y,12,PAL.cyan,80);break;
     case 'friendly':d.side='player';d.off=false;SFX.play('select');G.popups.push({x:d.x,y:d.y-10,text:'FRIENDLY',t:.9,col:PAL.lime});break;

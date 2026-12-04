@@ -2,20 +2,24 @@
 // HOTLINE NC — holo-calls (a small live-video box in the corner + typewriter subtitles), story scenes, progress
 const CALLERS={
   vex:{name:'VEX',col:'#ff2a6d'},
+  ghost:{name:'VEX?',col:'#ff2a6d',pt:'vex',ghost:true},
   hale:{name:'DR. HALE',col:'#05d9e8'},
   you:{name:'YOU',col:'#ffe44d'},
   clerk:{name:'BOOKKEEPER',col:'#ff8a3d'},
   marlo:{name:'MARLO',col:'#b14aed'},
+  ito:{name:'ITO',col:'#7dff6a'},
+  antagonist:{name:'ANTAGONIST',col:'#ff2340'},
 };
 // pre: apartment before the job · clear[floor]: call when that floor is cleared · enter[floor]: call when you reach it
-// post: in the car afterwards
+// post: in the car afterwards · after: the story walk that follows (once) · psy: how bad the cyberpsychosis is on this job
 const STORY={
-  hotel:{
+  hotel:{psy:.25,after:'market',
     pre:[['vex',"Morning, sleepyhead. It's Vex. Got a delivery for you."],
-      ['vex','Hotel Paradiso, east side. Room service ordered something loud.'],
-      ['vex','The Saito boys moved in on two floors. Nobody wants questions. Just clean house.'],
+      ['vex','Hotel Paradiso, east side. The Saito boys moved in on two floors. Just clean house.'],
       ['vex','Their bookkeeper is up in the penthouse. Knock him down and make him talk before you leave.'],
-      ['vex',"Car's downstairs. Don't keep the guests waiting."]],
+      ['you','Vex. Did you call me an hour ago too?'],
+      ['vex',"...No? You okay? You sound like you're talking through static."],
+      ['you',"I'm fine. Car's downstairs."]],
     talk:[['clerk',"Okay! Okay! Don't kill me, I just do the numbers!"],
       ['you','Who pays the Saito boys?'],
       ['clerk','Kessler money. All of it. But you do NOT want Kessler.'],
@@ -25,10 +29,13 @@ const STORY={
       ['clerk',"If he hears about tonight, you're already dead. You just don't know it yet."]],
     clear:{0:[['vex',"Lobby's quiet. Penthouse is next. They'll be waiting up there."]]},
     post:[['vex',"Saw the news feed. Paradiso's closed for renovation. Nice work."],
-      ['vex',"Get some sleep. I'll call when there's more."]]},
-  club:{
-    pre:[['vex','Vex again. You like music? Too bad.'],
-      ['vex','Club Neon Vein. Their drones have been filming things they should not.'],
+      ['you','There were more of them than you said. Some of them got back up.'],
+      ['vex',"...Nobody gets back up from what you do, choom."],
+      ['vex',"Go see Ito at the night market. She sells parts. And get your head checked while you're there."]]},
+  club:{psy:.15,after:'vexbar',
+    pre:[['vex',"Vex again. You taking Ito's pills?"],
+      ['you','Every day. The room stays still now.'],
+      ['vex','Good. Club Neon Vein. Their drones have been filming things they should not.'],
       ['vex','The owner, Marlo, keeps a VIP lounge upstairs. He owes Kessler. Make him talk.']],
     talk:[['marlo',"Wait wait wait! The drones were Kessler's idea, not mine!"],
       ['you','Tell me about the Antagonist.'],
@@ -38,26 +45,36 @@ const STORY={
       ['marlo',"He doesn't sleep. He doesn't stop. He just... arrives."]],
     clear:{0:[['vex',"Dance floor's empty. VIP lounge is on the second floor."]]},
     post:[['vex','Somebody from Kessler Biotech called me today. They know your name now.'],
-      ['vex',"That's either very good or very bad."]]},
-  lab:{
-    pre:[['hale',"You don't know me. I work at Kessler Biotech."],
-      ['hale','The people who hire Vex work for us. You have been cleaning up our competition.'],
-      ['hale','Now the board wants you gone too. They sent the Antagonist. Yes. That one.'],
-      ['hale','Come to the lab. Three floors. End it where it started.']],
-    clear:{0:[['hale','Labs are upstairs. Cameras everywhere. Loop them if you can.']],
-      1:[['hale','Top floor. Be careful.']]},
+      ['vex',"Come to the Static Lounge. Back room. We need to talk, face to face."]]},
+  lab:{psy:.9,after:'home',
+    pre:[['hale',"You don't know me. Dr. Hale, Kessler Biotech. I was supposed to meet Vex."],
+      ['hale',"I know what happened. I'm sorry. The board sent him. The Antagonist."],
+      ['you',"I couldn't move. He hijacked my optics and made me watch."],
+      ['you',"And I'm out of pills. They were in her bag."],
+      ['hale','...Then listen carefully. Not everything you see in there will be real. Hack what you doubt.'],
+      ['hale','Three floors. He will be at the top. End it.']],
+    clear:{0:[['ghost',"Upstairs, sleepyhead. Don't keep the guests waiting."]],
+      1:[['hale','Top floor. Whoever you just heard on this line, it was not me.']]},
     enter:{2:[['hale',"That's him. The Antagonist."],['hale','He went full borg. No organics left. Not one living cell.'],
-      ['hale','Bullets bounce off that chrome. Get close, knock him down and finish him. Three times.']]},
-    post:[['vex',"...You're still breathing. Didn't think that was in the script."],
-      ['vex',"Kessler stock just dropped forty percent. Funny how that works."],
-      ['hale','Thank you. Now forget my name.'],
-      ['vex','That red deck you tore out of him? Keep it. Looks good on you.']]},
+      ['hale','Bullets bounce off that chrome. Get close, knock him down and finish him. Three times.'],
+      ['ghost','Do it for me.']]},
+    post:[['hale',"It's over. Kessler stock just dropped forty percent. Funny how that works."],
+      ['ghost','That red deck you tore out of him? Keep it. Looks good on you.'],
+      ['you','...Vex?'],
+      ['hale',"Who are you talking to? There is nobody on this line but me."],
+      ['hale','Go home. Sleep. Please.']]},
 };
 
 // ---------- progress ----------
-const PROG={unlocked:1,best:{},grade:{},deck:false,
-  load(){try{const s=JSON.parse(localStorage.getItem('hnc_progress'));if(s){this.unlocked=Math.max(1,Math.min(MISSIONS.length,s.unlocked|0));this.best=s.best||{};this.grade=s.grade||{};this.deck=!!s.deck}}catch(_){}},
-  save(){try{localStorage.setItem('hnc_progress',JSON.stringify({unlocked:this.unlocked,best:this.best,grade:this.grade,deck:this.deck}))}catch(_){}},
+const START_OWNED=['chrono','reflex','scythe','dermal','paraline'];
+const PROG={unlocked:1,best:{},grade:{},deck:false,eddies:0,owned:START_OWNED.slice(),walks:{},blockers:false,
+  load(){try{const s=JSON.parse(localStorage.getItem('hnc_progress'));if(s){this.unlocked=Math.max(1,Math.min(MISSIONS.length,s.unlocked|0));this.best=s.best||{};this.grade=s.grade||{};this.deck=!!s.deck;
+    this.eddies=s.eddies|0;this.walks=s.walks||{};this.blockers=!!s.blockers;
+    // saves from before the shop existed keep everything they already had
+    this.owned=Array.isArray(s.owned)?s.owned:this.unlocked>1?Object.keys(IMPLANTS).filter(k=>!IMPLANTS[k].locked):START_OWNED.slice()}}catch(_){}},
+  save(){try{localStorage.setItem('hnc_progress',JSON.stringify({unlocked:this.unlocked,best:this.best,grade:this.grade,deck:this.deck,eddies:this.eddies,owned:this.owned,walks:this.walks,blockers:this.blockers}))}catch(_){}},
+  owns(id){const I=IMPLANTS[id];return I.locked?this.deck:this.owned.includes(id)},
+  buy(id){const I=IMPLANTS[id];if(this.owns(id)||this.eddies<I.price)return false;this.eddies-=I.price;this.owned.push(id);this.save();return true},
   unlockDeck(){if(this.deck)return false;this.deck=true;this.save();return true},
   record(mi,total,grade){const id=MISSIONS[mi].id,R='FDCBAA+'.split('');
     if(total>(this.best[id]||0))this.best[id]=total;
@@ -65,9 +82,9 @@ const PROG={unlocked:1,best:{},grade:{},deck:false,
     this.unlocked=Math.max(this.unlocked,Math.min(MISSIONS.length,mi+2));this.save()}};
 
 // ---------- portraits (56x52, facing the camera) ----------
-function portrait(who,mouth,blink){const key='pt'+who+mouth+blink+(who==='you'?STYLE.jacket+STYLE.hair+STYLE.visor:'');
+function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;const key='pt'+who+mouth+blink+(who==='you'?STYLE.jacket+STYLE.hair+STYLE.visor:'');
   return spr(key,()=>{const c=mk(56,52),p=P(c);c.noOutline=true;
-  const bg={vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
+  const bg={ito:['#071a0c','#0c2412'],antagonist:['#14050a','#1e080e'],vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
   p.rect(0,0,56,52,bg[0]);for(let y=0;y<52;y+=4)p.rect(0,y,56,1,bg[1]);
   if(who==='vex'){
     p.ell(28,52,22,14,'#1b1622');p.ell(28,52,18,11,'#2a2232');p.rect(24,34,8,8,'#c99273');
@@ -92,6 +109,16 @@ function portrait(who,mouth,blink){const key='pt'+who+mouth+blink+(who==='you'?S
     for(const x of[23,33]){p.ell(x,23,3.5,3,'#1a1a1a');p.ell(x,23,2.5,2,blink?'#8a7060':'#e8f0ff');if(!blink)p.dot(x,23,'#111')}p.line(26,23,30,23,'#1a1a1a');
     p.rect(24,31,9,1,'#6a3a2a');if(mouth)p.rect(25,32,7,mouth+1,'#2a0a0a');
     const sw=Math.floor(Date.now()/400)%2;p.dot(38,18+sw,'#bfe8ff');p.dot(17,24-sw,'#bfe8ff');
+  }else if(who==='ito'){ // ripperdoc: lab coat, shaved side, green optic over one eye
+    p.ell(28,52,22,14,'#d8dde4');p.ell(28,52,8,11,'#2a3a4a');p.rect(24,34,8,8,'#b98763');
+    p.ell(28,25,10,12,'#b98763');p.ell(30,14,10,6,'#3a2a20');p.rect(18,13,5,6,'#5a4a40');
+    p.ell(22,23,3,2.5,blink?'#6a4a3a':'#1a1210');p.rect(31,20,8,6,'#0a2a12');p.rect(31,20,8,1,PAL.lime||'#7dff6a');if(!blink)p.dot(35,23,'#7dff6a');
+    p.rect(24,31,9,1,'#6a3a2a');if(mouth)p.rect(25,32,7,mouth,'#2a0a0a');p.line(36,30,42,40,'#9aa4b0');
+  }else if(who==='antagonist'){ // chrome skull plate, one red optic, no mouth that moves
+    p.ell(28,52,24,15,'#1d1d26');p.rect(10,40,12,8,'#5a606c');p.rect(34,40,12,8,'#5a606c');p.rect(23,34,10,8,'#2b2f38');
+    p.ell(28,23,11,13,'#8d95a3');p.ell(28,21,9,10,'#aeb6c2');p.rect(18,20,20,6,'#0b0b10');
+    p.ell(33,23,2.6,2.2,PAL.red);if(!blink)p.dot(33,23,'#ffd0d0');p.rect(22,23,5,1,'#3a3a44');
+    for(let i=0;i<5;i++)p.rect(22+i*3,30,2,3+((mouth&&i%2)?1:0),'#2b2f38');p.line(18,12,24,17,'#5a606c');p.line(38,12,32,17,'#5a606c');
   }else if(who==='marlo'){ // club owner: pink mohawk, shades, gold chain
     p.ell(28,52,22,14,'#3a1450');p.ell(28,52,9,12,'#1a1020');p.rect(24,34,8,8,'#b07a58');
     p.ell(28,25,10,12,'#b07a58');p.rect(25,6,6,12,PAL.pink);p.rect(26,4,4,3,'#ff8ac0');
@@ -124,7 +151,7 @@ const CALL={cur:null,
     const speaking=c.ch<txt.length,mouth=speaking?[0,1,2,1][Math.floor(c.t*12)%4]:0,blink=(c.t%3.1)<.12?1:0;
     // frame with stepped corners
     ctx.fillStyle='rgba(7,4,13,.92)';ctx.fillRect(x+1,cy,62,h);ctx.fillRect(x,cy+1,64,h-2);
-    if(h>20){const img=portrait(who,mouth,blink),gl=k<1||Math.random()<.03;
+    if(h>20){const img=portrait(who,mouth,blink),gl=k<1||Math.random()<(C.ghost?.45:.03);
       for(let r=0;r<52;r+=4){const off=gl?Math.round(rnd(-4,4)):0;ctx.drawImage(img,0,r,56,4,x+4+off,y+4+r,56,4)}
       ctx.fillStyle='rgba(0,0,0,.22)';for(let r=0;r<52;r+=2)ctx.fillRect(x+4,y+4+r,56,1);
       ctx.fillStyle=C.col;ctx.globalAlpha=.08;ctx.fillRect(x+4,y+4,56,52);ctx.globalAlpha=1;

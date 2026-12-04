@@ -2,7 +2,7 @@
 // HOTLINE NC — menus, loadout clinic, HUD, results
 const $=id=>document.getElementById(id);
 const UI={
-  screens:['title','missions','style','scene','loadout','dead','pause','results'],
+  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending'],
   show(id){for(const s of this.screens)$(s).classList.toggle('hidden',s!==id)},
   hud(on){$('hud').classList.toggle('hidden',!on);if(!on){$('hackBar').classList.add('hidden')}$('tbtns').classList.toggle('hidden',!on);document.body.classList.toggle('playing',on);if(!on)IN.reset()},
   init(){
@@ -30,14 +30,16 @@ const UI={
     tap('bResume',()=>resume());
     tap('bPRestart',()=>restartFloor());
     tap('bPLoadout',()=>this.openLoadout());
+    const zl=()=>$('bZoom').textContent='ZOOM: '+ZOOMS[ZOOM].id;zl();tap('bZoom',()=>{setZoom(ZOOM+1);zl()});
     tap('bSound',()=>{SFX.setMuted(!SFX.muted);$('bSound').textContent='SOUND: '+(SFX.muted?'OFF':'ON')});
-    tap('bPTitle',()=>{G.state='title';this.hud(false);this.show('title')});
+    tap('bPTitle',()=>{if(G.walk)WALK.stop();G.state='title';this.hud(false);this.show('title')});
     tap('bRetry',()=>newRun());
     tap('bResLoadout',()=>this.openLoadout());
-    tap('bResTitle',()=>this.openMissions());
+    tap('bResTitle',()=>{const S=STORY[curMission().id];if(!G.noStory&&S&&S.after&&!PROG.walks[S.after])WALK.start(S.after,()=>this.openMissions());else this.openMissions()});
+    tap('bShop',()=>this.openShop(()=>this.openMissions()));tap('bShopLeave',()=>{const f=this._shopClose;this._shopClose=null;if(f)f()});
     this.buildLoadout();
   },
-  openMissions(){G.state='missions';this.hud(false);this.show('missions');const list=$('msList');list.innerHTML='';
+  openMissions(){G.state='missions';this.hud(false);this.show('missions');$('bShop').classList.toggle('hidden',!PROG.walks.market);const list=$('msList');list.innerHTML='';
     MISSIONS.forEach((M,i)=>{const locked=i>=PROG.unlocked,b=document.createElement('button');b.className='ms'+(locked?' locked':'');
       const best=PROG.best[M.id];
       b.innerHTML=`<span class="msN">${i+1}</span><span class="msB"><span class="msT">${locked?'LOCKED':M.name}</span><span class="msD">${locked?'Finish the previous job first.':M.blurb}</span>
@@ -59,7 +61,21 @@ const UI={
     const c1=$('stChar').getContext('2d');c1.imageSmoothingEnabled=false;c1.clearRect(0,0,72,72);c1.save();c1.translate(36,36);c1.rotate(-Math.PI/2);c1.scale(2.5,2.5);
     c1.drawImage(charSprite('player','fist',''),-12,-12);c1.restore();
     const c2=$('stCar').getContext('2d');c2.imageSmoothingEnabled=false;c2.clearRect(0,0,56,34);c2.drawImage(carSprite(),5,5)},
-  startMission(i){G.mi=i;G.noStory=false;const S=STORY[MISSIONS[i].id];SCENE.play('apartment',S&&S.pre,()=>this.openLoadout())},
+  startMission(i){const prev=i>0&&STORY[MISSIONS[i-1].id];
+    if(prev&&prev.after&&!PROG.walks[prev.after]){WALK.start(prev.after,()=>this.startMission(i));return}   // the story walk you skipped comes first
+    G.mi=i;G.noStory=false;const S=STORY[MISSIONS[i].id];SCENE.play('apartment',S&&S.pre,()=>this.openLoadout())},
+  // Ito's shop: implants and decks for eddies
+  openShop(onClose){this._shopClose=onClose;G.state='shop';this.hud(false);this.show('shop');this.buildShop()},
+  buildShop(){$('shEd').textContent='EDDIES  €$ '+PROG.eddies.toLocaleString('en-US');const L=$('shList');L.innerHTML='';
+    for(const id in IMPLANTS){const I=IMPLANTS[id];if(I.locked||!I.price)continue;const own=PROG.owns(id),b=document.createElement('button');
+      b.className='card imp'+(own?' sel':'')+(!own&&PROG.eddies<I.price?' locked':'');
+      b.innerHTML=`<img alt="" src="${spriteURL(implantIcon(id),3)}"><span><span class="cn">${I.name}</span><span class="cs">${own?'OWNED':'€$ '+I.price.toLocaleString('en-US')}</span></span>`;
+      b.addEventListener('click',()=>{SFX.init();$('shInfo').innerHTML=`<b>${I.name}</b><br>${I.desc}`;if(own)return;
+        if(PROG.buy(id)){SFX.play('select');this.buildShop();$('shInfo').innerHTML=`<b>${I.name}</b> installed at the clinic. Pick it in your loadout.`}
+        else{SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}});
+      L.appendChild(b)}
+    if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Cash first. Questions never."'},
+  ending(f){G.state='ending';this.hud(false);this.show('ending');const b=$('bEnd');b.onclick=e=>{e.preventDefault();SFX.init();SFX.play('select');this.openMissions();if(f&&f!==this.openMissions)f()}},
   openLoadout(){G.state='loadout';this.hud(false);this.show('loadout');this.refreshLoadout()},
   info(name,txt){$('loInfo').innerHTML=`<b>${name}</b><br>${txt}`},
   buildLoadout(){
@@ -76,6 +92,7 @@ const UI={
         b.innerHTML=`<img alt="" src="${spriteURL(implantIcon(id),3)}"><span><span class="cn">${I.name}</span><span class="cs">${I.slot==='deck'?I.ram+' RAM · '+I.slots+' slots':I.active?'active':'passive'}</span></span><span class="cc">${I.cost}</span>`;
         b.addEventListener('click',()=>{SFX.init();const imp=G.loadout.imp;
           if(I.locked&&!PROG.deck){SFX.play('deny');this.info('LOCKED','Defeat the Antagonist to tear this deck out of his chassis.');return}
+          if(!PROG.owns(id)){SFX.play('deny');this.info(I.name,`Not installed yet. Buy it at Ito's shop in the night market · €$ ${I.price.toLocaleString('en-US')}`);return}
           if(imp[s.id]===id){imp[s.id]=null;SFX.play('click')}
           else{const old=imp[s.id];imp[s.id]=id;if(implantLoad(imp)>LOAD_MAX){imp[s.id]=old;SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny');
               this.info('SYSTEM OVERLOAD','Not enough system capacity &mdash; remove another implant first.');return}
@@ -101,7 +118,9 @@ const UI={
   refreshLoadout(){
     document.querySelectorAll('#loWeapons .card').forEach(b=>b.classList.toggle('sel',b.dataset.w===G.loadout.weapon));
     const imp=G.loadout.imp;document.querySelectorAll('#loImplants .card').forEach(b=>b.classList.toggle('sel',Object.values(imp).includes(b.dataset.i)));
-    document.querySelectorAll('#loImplants .card[data-i]').forEach(b=>{const I=IMPLANTS[b.dataset.i];if(!I.locked)return;
+    document.querySelectorAll('#loImplants .card[data-i]').forEach(b=>{const I=IMPLANTS[b.dataset.i];
+      if(!I.locked){const own=PROG.owns(b.dataset.i);b.classList.toggle('locked',!own);
+        b.querySelector('.cs').textContent=own?(I.slot==='deck'?I.ram+' RAM · '+I.slots+' slots':I.active?'active':'passive'):'€$ '+I.price.toLocaleString('en-US')+' · ITO';return}
       b.classList.toggle('locked',!PROG.deck);b.querySelector('.cs').textContent=PROG.deck?`${I.ram} RAM · ${I.slots}+1 slots`:'LOCKED · BEAT THE BOSS'});
     document.querySelectorAll('#loImplants .card[data-h]').forEach(b=>b.classList.toggle('sel',G.loadout.hacks.includes(b.dataset.h)));
     const D=deckDef();$('qhCount').textContent=D?`${G.loadout.hacks.length}/${D.slots}`:'(no deck)';
@@ -112,7 +131,7 @@ const UI={
   set(id,v){if(this._c[id]!==v){this._c[id]=v;$(id).textContent=v}},
   updateHud(dt){
     const p=G.player;if(!p)return;
-    this.set('score',G.score.toLocaleString('en-US'));
+    this.set('score',PSY.hudLie()?String(Math.floor(Math.random()*1e6)).padStart(6,'0'):G.score.toLocaleString('en-US'));
     const cb=G.combo>1?G.combo+'x COMBO':'';if(cb!==this._c.combo){this.set('combo',cb);if(cb){const c=$('combo');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
     const W=curDef(p);this.set('wName',W.name);
     this.set('wAmmo',W.kind==='gun'?`${p.weapon.ammo} / ${W.ammo}`:W.kind==='throw'?'x '+p.weapon.ammo:p.weapon?'MELEE':'—');
@@ -149,5 +168,23 @@ const UI={
   showResults(r){
     $('resTable').innerHTML=r.rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+`<div class="tot"><span>TOTAL</span><span>${r.total.toLocaleString('en-US')}</span></div>`;
     G.state='results';$('resGrade').textContent=r.grade;$('resBest').textContent=curMission().name+' · BEST '+(r.best||r.total).toLocaleString('en-US')+
-      (G.mi+1<MISSIONS.length&&PROG.unlocked>G.mi+1?' · NEXT JOB UNLOCKED':'');this.hud(false);this.show('results')},
+      (G.mi+1<MISSIONS.length&&PROG.unlocked>G.mi+1?' · NEXT JOB UNLOCKED':'');this.hud(false);this.show('results');
+    // grade ladder + what the next grade needs
+    const gi=GRADES.findIndex(g=>g[0]===r.grade),nx=GRADES[gi-1];
+    $('resLadder').innerHTML=GRADES.slice().reverse().map(g=>`<span class="${g[0]===r.grade?'hit':nx&&g[0]===nx[0]?'next':''}">${g[0]}</span>`).join('');
+    $('resNext').textContent=nx?`NEXT GRADE ${nx[0]} AT ${nx[1].toLocaleString('en-US')} · ${(nx[1]-r.total).toLocaleString('en-US')} TO GO · FASTER, LONGER COMBOS, MORE KILL STYLES`:'PERFECT RUN';
+    this.replay()},
+  // route replay: your path on each floor drawn fast-forward, kills marked
+  replay(){const cv=$('resMap'),c=cv.getContext('2d'),fl=G.floors||[];if(!fl.length)return;c.imageSmoothingEnabled=false;
+    const id=this._rp=(this._rp||0)+1,t0=performance.now(),per=3.2;
+    const step=now=>{if(this._rp!==id||G.state!=='results')return;const t=(now-t0)/1000,fi=Math.floor(t/per)%fl.length,k=Math.min(1,(t%per)/(per*.8));
+      const F=fl[fi],lc=F.levelC,s=Math.min(300/lc.width,200/lc.height),ox=(300-lc.width*s)/2,oy=(200-lc.height*s)/2;
+      c.fillStyle='#07040d';c.fillRect(0,0,300,200);c.globalAlpha=.55;c.drawImage(lc,ox,oy,lc.width*s,lc.height*s);c.globalAlpha=1;
+      const tr=G.trails[fi]||[],n=Math.floor(tr.length*k);c.strokeStyle='#05d9e8';c.lineWidth=2;c.beginPath();
+      for(let i=0;i<n;i++){const x=ox+tr[i][0]*s,y=oy+tr[i][1]*s;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+      if(n){const h=tr[n-1];c.fillStyle='#ffffff';c.fillRect(ox+h[0]*s-2,oy+h[1]*s-2,4,4)}
+      const km=G.killMarks[fi]||[],kn=Math.ceil(km.length*k);c.fillStyle='#ff2a50';
+      for(let i=0;i<kn;i++){const x=Math.round(ox+km[i][0]*s),y=Math.round(oy+km[i][1]*s);c.fillRect(x-2,y-2,1,1);c.fillRect(x-1,y-1,3,3);c.fillRect(x+2,y+2,1,1);c.fillRect(x+2,y-2,1,1);c.fillRect(x-2,y+2,1,1)}
+      $('resMapL').textContent=`FLOOR ${fi+1}/${fl.length} · ROUTE + ${km.length} KILLS`;requestAnimationFrame(step)};
+    requestAnimationFrame(step)},
 };

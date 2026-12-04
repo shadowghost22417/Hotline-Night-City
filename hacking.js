@@ -1,18 +1,19 @@
 'use strict';
 // HOTLINE NC — cyberdeck: scan mode (slow motion), tap a target, pick a quickhack, upload, effect
-const SCAN_RANGE=250;
-
+const SCAN_RANGE=250,WALL_RANGE=70;   // full range with line of sight, short range through walls
+// can the player reach this target? (m = range multiplier, used for upload tolerance)
+function hackReach(t,m=1){const p=G.player,d=Math.hypot(t.x-p.x,t.y-p.y);
+  if(d<=WALL_RANGE*m)return true;return d<=SCAN_RANGE*m&&los(G.L,G.doors,p.x,p.y,t.x,t.y)}
+function throughWall(t){const p=G.player;return!los(G.L,G.doors,p.x,p.y,t.x,t.y)}
 function hackTargets(){
-  const p=G.player,list=[];
-  for(const e of G.enemies){if(e.dead)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);
-    if(d<=SCAN_RANGE&&los(G.L,G.doors,p.x,p.y,e.x,e.y))list.push(e)}
-  for(const d of G.devices){if(d.dead||d.off&&d.dtype!=='turret')continue;
-    if(Math.hypot(d.x-p.x,d.y-p.y)<=SCAN_RANGE&&los(G.L,G.doors,p.x,p.y,d.x,d.y))list.push(d)}
+  const list=[];
+  for(const e of G.enemies)if(!e.dead&&hackReach(e))list.push(e);
+  for(const d of G.devices){if(d.dead||d.off&&d.dtype!=='turret')continue;if(hackReach(d))list.push(d)}
   return list}
 function hackOptions(t){if(t&&t.kind==='dev')return DEV_ACTIONS[t.dtype];const D=deckDef();return(D&&D.pre?[D.pre]:[]).concat(G.loadout.hacks)}
 function hackUsable(id,t){
   if(!t||t.dead)return false;
-  if(t.kind==='dev'){if(!DEV_ACTIONS[t.dtype].includes(id))return false;if(id==='friendly')return t.side!=='player'||t.off;return!t.off}
+  if(t.kind==='dev'){if(!DEV_ACTIONS[t.dtype].includes(id))return false;if(id==='breach')return!t.breached;if(id==='friendly')return t.side!=='player'||t.off;return!t.off}
   if(HACKS[id].dev)return false;
   if(t.type==='boss'&&id!=='ping'&&id!=='storm')return false;   // full borg: military ICE
   if(t.type==='informant'&&!t.talked&&id!=='ping'&&id!=='reboot')return false;
@@ -26,7 +27,8 @@ function toggleScan(){
   if(!D){UI.msg('NO CYBERDECK INSTALLED',.8);SFX.play('deny');return}
   if(G.offline>0){UI.msg('DECK OFFLINE',.8);SFX.play('deny');return}
   // pre-select the nearest hackable enemy so the quickhack bar is there right away; a tap switches targets
-  const near=hackTargets().filter(e=>e.kind!=='dev').sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]||null;
+  const cand=hackTargets().filter(e=>e.kind!=='dev'),dist=e=>Math.hypot(e.x-p.x,e.y-p.y)+(throughWall(e)?1000:0); // prefer visible targets
+  const near=cand.sort((a,b)=>dist(a)-dist(b))[0]||null;
   G.scan={target:near,t:0};IN.L=null;IN.R=null;IN.updSticks();IN.held.atk=false;
   SFX.play('chrono');G.glitch=Math.max(G.glitch,.12);UI.hackBar();
 }
@@ -60,14 +62,14 @@ function updateHacking(dt){
       for(const e of hackTargets()){const d=Math.hypot(e.x-w.x,e.y-w.y);if(d<bd){bd=d;best=e}}
       if(best){if(best!==s.target){s.target=best;SFX.play('click');UI.hackBar()}}
       else{let any=null,ad=28;for(const e of G.enemies.concat(G.devices||[])){if(e.dead)continue;const d=Math.hypot(e.x-w.x,e.y-w.y);if(d<ad){ad=d;any=e}}
-        SFX.play('empty');if(any)UI.msg(Math.hypot(any.x-p.x,any.y-p.y)>SCAN_RANGE?'OUT OF RANGE':'NO LINE OF SIGHT',.7)}}
+        SFX.play('empty');if(any)UI.msg(Math.hypot(any.x-p.x,any.y-p.y)>SCAN_RANGE?'OUT OF RANGE':'TOO FAR THROUGH WALL',.7)}}
     if(s.target&&(s.target.dead||!hackTargets().includes(s.target))){s.target=null;UI.hackBar()}
     const opts=hackOptions(s.target);for(let i=0;i<4;i++)if(IN.take('qh'+i)&&s.target&&opts[i])startUpload(opts[i]);
   }
   for(const u of G.uploads){
     const t=u.tg;if(t.dead){u.done=1;continue}
     if(!p.alive){u.done=1;continue}
-    if(!los(G.L,G.doors,p.x,p.y,t.x,t.y)||Math.hypot(t.x-p.x,t.y-p.y)>SCAN_RANGE*1.3){u.lost+=dt;if(u.lost>.5){u.done=1;UI.msg('UPLOAD LOST',.7);SFX.play('deny');continue}}
+    if(!hackReach(t,1.3)){u.lost+=dt;if(u.lost>.5){u.done=1;UI.msg('UPLOAD LOST',.7);SFX.play('deny');continue}}
     else u.lost=0;
     u.t+=dt;if(u.t>=u.dur){u.done=1;applyHack(u.id,t)}
   }
@@ -76,6 +78,7 @@ function updateHacking(dt){
 
 function applyHack(id,e){
   if(e.kind==='dev'){applyDevHack(id,e);return}
+  if(e.phantom){PSY.vanish(e);UI.msg('NO SIGNAL · NOBODY THERE',1.4);return}   // the one honest test
   const a=e.a+Math.PI;
   switch(id){
     case 'short':
@@ -138,13 +141,16 @@ function drawBrackets(c,x,y,r,col){c.fillStyle=col;x=Math.round(x);y=Math.round(
   for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=x+sx*r,cy=y+sy*r;c.fillRect(sx<0?cx:cx-3,cy,4,1);c.fillRect(cx,sy<0?cy:cy-3,1,4)}}
 function drawHackWorld(c){
   const p=G.player;
-  if(G.ping>0||G.scan)for(const e of G.enemies){if(e.dead)continue; // see through walls
+  if(G.ping>0||G.scan)for(const e of G.enemies){if(e.dead||e.phantom)continue; // see through walls
     if(G.ping>0&&Math.sin(G.t*10)>-.3){c.globalAlpha=.55;drawRot(c,tint(charSprite(e.type,enemyPose(e)),PAL.red),e.x,e.y,e.a,12,12);c.globalAlpha=1}}
   if(G.scan){const tg=hackTargets(),s=G.scan;
-    for(const e of tg){const sel=e===s.target;drawBrackets(c,e.x,e.y,sel?10+(Math.sin(G.t*30)>0?1:0):9,sel?PAL.yellow:PAL.cyan);
+    for(const e of tg){const sel=e===s.target,wall=throughWall(e);
+      if(wall&&!sel&&Math.sin(G.t*12+e.x)<-.2)continue; // through-wall targets: dim, flickering brackets
+      drawBrackets(c,e.x,e.y,sel?10+(Math.sin(G.t*30)>0?1:0):9,sel?PAL.yellow:wall?'#2a8f99':PAL.cyan);
       if(sel){drawText(c,(e.dtype||e.type).toUpperCase(),e.x,e.y-19,PAL.yellow,1)}}
     // range ring
-    c.globalAlpha=.5;c.drawImage(ringSprite(SCAN_RANGE,'rgba(5,217,232,.5)'),Math.round(p.x)-SCAN_RANGE-1,Math.round(p.y)-SCAN_RANGE-1);c.globalAlpha=1}
+    c.globalAlpha=.5;c.drawImage(ringSprite(SCAN_RANGE,'rgba(5,217,232,.5)'),Math.round(p.x)-SCAN_RANGE-1,Math.round(p.y)-SCAN_RANGE-1);
+    c.drawImage(ringSprite(WALL_RANGE,'rgba(5,217,232,.35)'),Math.round(p.x)-WALL_RANGE-1,Math.round(p.y)-WALL_RANGE-1);c.globalAlpha=1}
   for(const u of G.uploads){const t=u.tg,x=Math.round(t.x)-10,y=Math.round(t.y)-17,k=Math.min(1,u.t/u.dur);
     c.fillStyle='#000';c.fillRect(x-1,y-1,22,4);c.fillStyle='#0a3040';c.fillRect(x,y,20,2);c.fillStyle=u.lost>0?PAL.red:PAL.cyan;c.fillRect(x,y,Math.round(20*k),2);
     drawText(c,HACKS[u.id].name,t.x,y-8,u.lost>0?PAL.red:PAL.cyan,1)}

@@ -31,6 +31,22 @@ It comes with the pre-installed quickhack **RED STORM**: red lightning jumps fro
 
 Saved locally.
 
+**Cyberpsychosis:** too much chrome, not enough you. Each job has a psychosis level (lab = worst). You see phantom enemies that look real
+(a hack on one finds *NO SIGNAL*; walk into it and it's gone), bodies that stand back up, hits that never happened, a lying HUD,
+your own double, whispers, and calls from people who can't be calling anymore.
+
+**Between the jobs (story walks):** after a job you're dropped somewhere: Kabuki night market (Ito's shop), the Static Lounge (Vex), home.
+No fighting: walk in, the conversation starts by itself, then head back out.
+At the Static Lounge the Antagonist comes through the window and kills Vex in front of you while your optics are hijacked and you can't move.
+
+**Eddies & Ito's shop:** jobs pay eddies (score / 10). After the market walk, Ito sells implants and decks (SHOP on the job screen).
+Immunoblockers can't be bought; the story decides when you get them.
+
+**Breach protocol:** at terminals, pick codes alternating row / column; daemon 1 = cameras + turrets off, daemon 2 = ping all + full RAM, neither = alarm.
+
+**Results:** grade ladder, payout and a fast-forward replay of your route with kill marks.
+**Zoom** (pause menu): NORMAL / CLOSE / CLOSER. **Hacking through walls:** 70 px without line of sight, 250 px with it.
+
 **iPad fullscreen:** Safari's fullscreen mode has system swipe gestures that interfere with the sticks, so the game doesn't use it on iPad.
 For real fullscreen: Share → *Add to Home Screen*, then start from the icon.
 
@@ -118,6 +134,9 @@ Buttons: ATTACK (becomes EXECUTE over downed enemies), GRAB/THROW, IMPLANT, rest
 | `weapons.js`, `cyberware.js` | Weapon data, implants and their effects |
 | `entities.js` | Player, enemy AI, doors, bullets, executions |
 | `hacking.js` | Cyberdeck scan mode, tap targeting, uploads, quickhack effects, enemy intrusions |
-| `story.js` | Holo-calls, apartment / car scenes, progress |
+| `story.js` | Holo-calls, apartment / car scenes, progress, eddies |
+| `walk.js` | Story walks between jobs, Vex's murder, the ending |
+| `psycho.js` | Cyberpsychosis: phantoms and hallucinations |
+| `breach.js` | Breach protocol minigame |
 | `devices.js` | Cameras, turrets, terminals, vending machines, explosions |
 | `ui.js`, `game.js` | Menus, HUD, main loop, camera, scoring |
