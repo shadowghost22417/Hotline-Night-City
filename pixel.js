@@ -154,6 +154,7 @@ function charSprite(type,pose,fr=''){return spr('c'+type+pose+fr,()=>{
   if(C.visor){p.rect(14,10,2,4,C.visor);if(type==='player')p.dot(15,11,'#c8cdd4')}
   if(type==='heavy'){p.rect(18,2,3,20,PAL.steel[3]);p.rect(18,2,1,20,PAL.steel[1]);p.rect(20,2,1,20,'#20242c');p.rect(19,9,1,6,PAL.yellow)}
   if(type==='ganger'){p.line(9,12,15,12,C.hair,2)}
+  if(type==='player'&&C.mohawk){p.line(9,12,15,12,C.mohawk,2)}
   return c})}
 const HOLD={melee:{x:5,y:4},gun:{x:5,y:0},long:{x:3,y:0}};
 

@@ -49,15 +49,19 @@ const UI={
         <span class="msF">${M.floors.length} FLOORS${best?` &middot; BEST ${best.toLocaleString('en-US')} &middot; ${PROG.grade[M.id]}`:''}</span></span>`;
       b.addEventListener('click',e=>{e.preventDefault();SFX.init();if(locked){SFX.play('deny');return}SFX.play('select');this.startMission(i)});
       list.appendChild(b)})},
-  openStyle(){G.state='style';this.show('style');this.drawStyle()},
+  openStyle(){G.state='style';this.show('style');this.drawStyle();
+    // live call portrait: blinks and talks while you pick
+    const loop=t=>{if(G.state!=='style')return;const c=$('stFace').getContext('2d');c.imageSmoothingEnabled=false;
+      c.drawImage(portrait('you',[0,1,2,1][Math.floor(t/90)%4]*(Math.floor(t/1800)%2),(t%3100)<120?1:0),0,0);requestAnimationFrame(loop)};requestAnimationFrame(loop)},
   buildStyle(){
-    const row=(box,label,key,vals,isModel)=>{const r=document.createElement('div');r.className='stRow';r.innerHTML=`<span class="stL">${label}</span>`;
+    const row=(box,label,key,vals,isModel)=>{const lab=isModel===true?CAR_MODELS:isModel;const r=document.createElement('div');r.className='stRow';r.innerHTML=`<span class="stL">${label}</span>`;
       for(const v of vals){const b=document.createElement('button');b.className=isModel?'stM':'stSw';b.dataset.k=key;b.dataset.v=v;
-        if(isModel)b.textContent=CAR_MODELS[v];else b.style.background=v;
+        if(isModel)b.textContent=lab[v];else b.style.background=v;
         b.addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('select');STYLE[key]=v;STYLE.apply();this.drawStyle()});r.appendChild(b)}
       $(box).appendChild(r)};
     row('stCharOpts','JACKET','jacket',STYLE_OPTS.jacket);row('stCharOpts','PANTS','pants',STYLE_OPTS.pants);
-    row('stCharOpts','HAIR / HOOD','hair',STYLE_OPTS.hair);row('stCharOpts','VISOR','visor',STYLE_OPTS.visor);
+    row('stCharOpts','HAIR COLOUR','hair',STYLE_OPTS.hair);row('stCharOpts','OPTICS COLOUR','visor',STYLE_OPTS.visor);
+    row('stFaceOpts','SKIN','skin',STYLE_OPTS.skin);for(const[k,l]of[['hairstyle','HAIR'],['eyes','EYES'],['chrome','CHROME'],['ink','INK']])row('stFaceOpts',l,k,STYLE_OPTS[k],STYLE_LABELS);
     row('stCarOpts','MODEL','car',Object.keys(CAR_MODELS),true);row('stCarOpts','PAINT','paint',STYLE_OPTS.paint);row('stCarOpts','NEON','neon',STYLE_OPTS.neon)},
   drawStyle(){
     document.querySelectorAll('#style [data-k]').forEach(b=>b.classList.toggle('sel',STYLE[b.dataset.k]===b.dataset.v));

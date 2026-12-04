@@ -82,7 +82,7 @@ const WALKS={
       ['you',"Vex. Which one of us is real?"],
       ['ghost','Open the door and find out.']],
     then:'ending',
-    eps:[{k:'loop',xLess:17,count:2},{k:'tv',init:true,x:4,y:1},{k:'ghostvex',init:true,x:6,y:3}]},
+    eps:[{k:'loop',xLess:17,yMore:6,count:2},{k:'tv',init:true,x:4,y:1},{k:'ghostvex',init:true,x:6,y:3}]},
 };
 
 const WALK={
@@ -179,7 +179,7 @@ const WALK={
   // ---------- scripted psychosis episodes (one per spot, matching where the story is) ----------
   runEps(dt){const w=G.walk,p=G.player;
     for(const e of this.eps){if(e.done||(e.phase||'walk')!==w.phase)continue;
-      const hit=e.xLess!==undefined?p.x<e.xLess*TS:Math.hypot(p.x-(e.x*TS+8),p.y-(e.y*TS+8))<e.r;
+      const hit=e.xLess!==undefined?p.x<e.xLess*TS&&p.y>(e.yMore||0)*TS:Math.hypot(p.x-(e.x*TS+8),p.y-(e.y*TS+8))<e.r;
       if(hit)e.done=this.EP[e.k](e)!==false}
     for(const f of this.fx){if(f.t!==undefined)f.t-=dt;
       if(f.near&&Math.hypot(p.x-f.x,p.y-f.y)<f.near){f.gone=true;G.glitch=Math.max(G.glitch,.6);SFX.play('chronoEnd');if(f.say)PSY.whisper(f.say,2.4)}}

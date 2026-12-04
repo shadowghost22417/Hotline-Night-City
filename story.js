@@ -84,7 +84,7 @@ const PROG={unlocked:1,best:{},grade:{},deck:false,eddies:0,owned:START_OWNED.sl
     this.unlocked=Math.max(this.unlocked,Math.min(MISSIONS.length,mi+2));this.save()}};
 
 // ---------- portraits (56x52, facing the camera) ----------
-function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;const key='pt'+who+mouth+blink+(who==='you'?STYLE.jacket+STYLE.hair+STYLE.visor:'');
+function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;const key='pt'+who+mouth+blink+(who==='you'?STYLE.jacket+STYLE.hair+STYLE.visor+STYLE.skin+STYLE.hairstyle+STYLE.eyes+STYLE.chrome+STYLE.ink:'');
   return spr(key,()=>{const c=mk(56,52),p=P(c);c.noOutline=true;
   const bg={vexdead:['#1a0708','#230a0c'],ito:['#071a0c','#0c2412'],antagonist:['#14050a','#1e080e'],vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
   p.rect(0,0,56,52,bg[0]);for(let y=0;y<52;y+=4)p.rect(0,y,56,1,bg[1]);
@@ -102,10 +102,27 @@ function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;cons
     for(const x of[22,34]){p.rect(x-4,21,8,5,'#0b2a33');p.rect(x-4,21,8,1,PAL.cyan);if(!blink)p.dot(x,23,'#e8ffff')}
     p.line(25,23,31,23,PAL.cyan);p.rect(25,31,7,1,'#7a4a3a');if(mouth)p.rect(26,32,5,mouth,'#3a1a1a');p.dot(38,30,PAL.lime);
   }else if(who==='you'){
-    p.ell(28,52,22,14,shade(STYLE.jacket,-.3));p.ell(28,52,18,11,STYLE.jacket);p.rect(24,34,8,8,'#c8946f');
-    p.ell(28,23,13,15,STYLE.hair);p.ell(28,26,9,10,'#e0b08f');p.rect(18,12,20,8,STYLE.hair);
-    p.rect(18,21,20,5,'#0b0810');p.rect(19,22,18,2,blink?shade(STYLE.visor,-.5):STYLE.visor);p.dot(22,22,'#ffffff');
-    p.rect(25,31,7,1,'#7a4a3a');if(mouth)p.rect(26,32,5,mouth,'#3a1a1a');
+    const S=STYLE,sk=S.skin,hr=S.hair,hs=S.hairstyle,V=blink?shade(S.visor,-.5):S.visor;
+    p.ell(28,52,22,14,shade(S.jacket,-.3));p.ell(28,52,18,11,S.jacket);p.rect(24,34,8,8,shade(sk,-.12));
+    if(hs==='hood'){p.ell(28,23,13,15,hr)}
+    if(hs==='long'){p.rect(16,16,6,22,hr);p.rect(34,16,6,22,hr)}
+    p.ell(28,26,9,10,sk);
+    if(hs==='hood')p.rect(18,12,20,8,hr);
+    else if(hs==='buzz'){p.ell(28,18,9.5,5,hr);p.rect(19,18,18,2,shade(hr,.1))}
+    else if(hs==='mohawk'){p.rect(25,5,6,14,hr);p.rect(26,3,4,3,shade(hr,.25));p.dot(21,19,shade(sk,-.2));p.dot(35,19,shade(sk,-.2))}
+    else if(hs==='long'){p.ell(28,17,11,6,hr);p.rect(18,17,4,6,hr)}
+    else if(hs==='undercut'){p.ell(31,15,10,6,hr);p.rect(33,15,6,8,hr);for(let y=18;y<24;y+=2)p.dot(19,y,shade(sk,-.25))}
+    else if(hs==='bald'){p.dot(24,17,shade(sk,.3));p.dot(25,17,shade(sk,.3))}
+    if(S.eyes==='visor'){p.rect(18,21,20,5,'#0b0810');p.rect(19,22,18,2,V);p.dot(22,22,'#ffffff')}
+    else if(S.eyes==='optics'){for(const x of[23,33]){p.ell(x,23,3,2.4,'#0b0810');p.ell(x,23,1.6,1.3,V);if(!blink)p.dot(x,22,'#ffffff')}}
+    else if(S.eyes==='monocle'){p.ell(23,23,2,blink?.5:1.4,'#1a1210');p.ell(33,23,4,4,'#2a2f3a');p.ell(33,23,2.4,2.4,V);p.dot(34,22,'#ffffff');p.line(37,25,40,31,PAL.steel[2])}
+    else if(S.eyes==='shades'){p.rect(18,21,9,4,'#050505');p.rect(29,21,9,4,'#050505');p.line(27,22,29,22,'#333');p.dot(20,22,V);p.dot(31,22,V)}
+    if(S.chrome==='jaw'){p.rect(21,30,14,5,PAL.steel[2]);p.rect(21,30,14,1,PAL.steel[1]);p.dot(22,32,'#1a1d24');p.dot(33,32,'#1a1d24')}
+    else if(S.chrome==='cheek'){p.line(18,26,22,30,PAL.steel[1]);p.line(38,26,34,30,PAL.steel[1]);p.dot(20,28,PAL.cyan);p.dot(36,28,PAL.cyan)}
+    else if(S.chrome==='port'){p.rect(25,13,6,3,PAL.steel[3]);p.rect(26,14,4,1,'#111');p.dot(30,13,PAL.cyan)}
+    if(S.ink==='barcode'){for(let i=0;i<7;i++)if(i%3!==1)p.rect(25+i,36,1,4,'#1a1a22')}
+    else if(S.ink==='neon'){p.line(19,26,21,32,PAL.pink);p.line(37,26,35,32,PAL.cyan);p.dot(28,37,PAL.pink)}
+    p.rect(25,31,7,1,S.chrome==='jaw'?'#1a1d24':'#7a4a3a');if(mouth)p.rect(26,32,5,mouth,S.chrome==='jaw'?'#0b0810':'#3a1a1a');
   }else if(who==='clerk'){ // Saito bookkeeper: slick hair, round glasses, sweating
     p.ell(28,52,22,14,'#1d2438');p.rect(24,40,8,12,'#e8e0d0');p.line(28,41,28,52,PAL.red,2);p.rect(24,34,8,8,'#d8b090');
     p.ell(28,25,10,12,'#d8b090');p.ell(28,15,11,6,'#0e0c10');p.rect(18,14,3,8,'#0e0c10');
@@ -237,11 +254,16 @@ function interrogate(e){const S=STORY[curMission().id],lines=S&&S.talk||[['you',
 // ---------- character & car style (garage) ----------
 const STYLE_OPTS={jacket:['#4a4650','#7a1a2a','#1d3a5a','#2a4a2a','#d8d0c0','#5a2a6a'],pants:['#1c1b21','#2a2a3a','#3a2418','#4a1030'],
   hair:['#16141a','#d8d0c0','#ff2a6d','#05d9e8','#6a3a1a'],visor:['#8d96a3','#ff2340','#05d9e8','#ffe44d','#7dff6a'],
+  skin:['#e0b08f','#c8946f','#a8714b','#7a4a2e','#4e2f1e','#d8c8c0'],
+  hairstyle:['hood','buzz','mohawk','long','undercut','bald'],eyes:['visor','optics','monocle','shades'],chrome:['none','jaw','cheek','port'],ink:['none','barcode','neon'],
   paint:['#2d1150','#7a0a1a','#0b3a4a','#1a1a1a','#c8cdd4','#a8820a'],neon:['#ff2a6d','#05d9e8','#7dff6a','#ffe44d','#b14aed']};
-const STYLE={jacket:'#4a4650',pants:'#1c1b21',hair:'#16141a',visor:'#8d96a3',car:'coupe',paint:'#2d1150',neon:'#ff2a6d',
+const STYLE_LABELS={hood:'HOOD',buzz:'BUZZ',mohawk:'MOHAWK',long:'LONG',undercut:'UNDERCUT',bald:'BALD',visor:'VISOR',optics:'OPTICS',monocle:'MONOCLE',shades:'SHADES',
+  none:'NONE',jaw:'JAW PLATE',cheek:'CHEEK LINES',port:'NEURAL PORT',barcode:'BARCODE',neon:'NEON INK'};
+const STYLE={jacket:'#4a4650',pants:'#1c1b21',hair:'#16141a',visor:'#8d96a3',skin:'#e0b08f',hairstyle:'hood',eyes:'visor',chrome:'none',ink:'none',car:'coupe',paint:'#2d1150',neon:'#ff2a6d',
   load(){try{const s=JSON.parse(localStorage.getItem('hnc_style'));if(s){for(const k in STYLE_OPTS)if(STYLE_OPTS[k].includes(s[k]))this[k]=s[k];if(CAR_MODELS[s.car])this.car=s.car}}catch(_){}this.apply()},
   save(){const o={car:this.car};for(const k in STYLE_OPTS)o[k]=this[k];try{localStorage.setItem('hnc_style',JSON.stringify(o))}catch(_){}},
-  apply(){const C=CHAR.player;C.body=this.jacket;C.bodyD=shade(this.jacket,-.4);C.pants=this.pants;C.head=this.hair;C.visor=this.visor;
+  apply(){const C=CHAR.player;C.body=this.jacket;C.bodyD=shade(this.jacket,-.4);C.pants=this.pants;C.skin=this.skin;C.visor=this.visor;
+    const bare=this.hairstyle==='bald'||this.hairstyle==='mohawk';C.head=bare?this.skin:this.hair;C.mohawk=this.hairstyle==='mohawk'?this.hair:null;
     for(const k in SPR)if(/^(cplayer|kplayer)/.test(k))delete SPR[k]}};
 
 // in-game call triggers

@@ -168,7 +168,7 @@ function tryShield(p){if(!hasSkill('shield')||p.carry||p.shield||(p.weapon&&!GUN
 function holdShield(p){const e=p.shield.e;if(e.dead){p.shield=null;return}e.x=p.x+Math.cos(p.a)*10;e.y=p.y+Math.sin(p.a)*10;e.a=p.a;e.vx=e.vy=0}
 function shieldHit(p,ang){const S=p.shield,e=S.e;GORE.blood(e.x,e.y,ang,1,14,120);SFX.play('splat');G.shake+=2;
   if(--S.hp<=0){p.shield=null;e.held=false;killEnemy(e,'shot',ang,{})}}
-function throwShield(p){const S=p.shield,e=S.e,a=p.a;p.shield=null;e.held=false;e.state='alert';knockdown(e,a);e.vx=Math.cos(a)*260;e.vy=Math.sin(a)*260;
+function throwShield(p){const S=p.shield;if(!S)return;const e=S.e,a=p.a;p.shield=null;e.held=false;e.state='alert';knockdown(e,a);e.vx=Math.cos(a)*260;e.vy=Math.sin(a)*260;
   for(const o of G.enemies)if(o!==e&&!o.dead&&o.state!=='down'&&!o.fly&&Math.hypot(o.x-e.x-Math.cos(a)*14,o.y-e.y-Math.sin(a)*14)<16)knockdown(o,a);
   p.cd=.3;p.anim={k:'shove',t:.2,dur:.2};SFX.play('throw');G.shake+=3}
 // Hydraulic Fists only: pick up a downed (alive) enemy or a corpse and hurl it
