@@ -220,3 +220,22 @@ body.touch.playing #tbtns{display:block}
 #style button.stM.sel{background:var(--cyan);color:var(--ink)}
 .card.locked{opacity:.45}
 #missions .row{display:flex;gap:12px}
+
+/* breach protocol */
+#breach{background:repeating-linear-gradient(0deg,rgba(4,12,10,.9) 0 2px,rgba(4,16,14,.82) 2px 4px)}
+.brTimer{width:min(640px,80vw);height:8px;background:#0a2a2a;border:2px solid #135}
+.brTimer i{display:block;height:100%;width:100%;background:#7dff6a}
+.brWrap{display:flex;gap:28px;align-items:flex-start}
+#brGrid{display:grid;grid-template-columns:repeat(5,64px);gap:8px}
+#breach #brGrid .brC{min-width:0;min-height:0;width:64px;height:56px;padding:0;font-size:16px;color:#7dff6a;background:#06140f;
+  box-shadow:inset 0 0 0 2px #1d4a3a}
+#breach #brGrid .brC.act{background:#0d2e22;box-shadow:inset 0 0 0 3px #7dff6a;color:#eaffd8}
+#breach #brGrid .brC.used{color:#2a4a3a;box-shadow:inset 0 0 0 2px #12261e}
+.brSide{display:flex;flex-direction:column;gap:10px;min-width:330px;font-family:var(--px)}
+.brL{font-size:11px;color:#6b8a7a}
+#brBuf{display:flex;gap:6px}#brBuf span{width:40px;height:34px;border:2px dashed #2a5a4a;color:var(--yellow);font-size:13px;display:flex;align-items:center;justify-content:center}
+#brDae div{display:flex;flex-direction:column;gap:3px;padding:8px;border:2px solid #1d4a3a;margin-bottom:6px;font-size:10px;color:#9ab}
+#brDae div b{font-size:15px;color:#7dff6a;letter-spacing:4px}
+#brDae div.ok{border-color:#7dff6a;background:#0d2e22}#brDae div.ok span{color:#7dff6a}
+#brMsg{font-size:11px;color:var(--cyan);min-height:16px}
+@media (max-height:700px){#brGrid{grid-template-columns:repeat(5,52px)}#breach #brGrid .brC{width:52px;height:44px}}

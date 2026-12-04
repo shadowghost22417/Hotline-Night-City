@@ -158,6 +158,7 @@ function update(dt){
     CALL.update(dt);
   }else if(G.state==='scene')SCENE.update(dt);
   else if(G.state==='talk'){CALL.update(dt);if(IN.take('imp')||IN.take('exe')||IN.take('atk'))CALL.tap();updateCamera(dt)}
+  else if(G.state==='breach')BREACH.update(dt);
   else if(G.state==='paused'){if(IN.take('pause'))resume()}
 }
 
@@ -249,7 +250,7 @@ function renderWorld(){
   drawHurt();drawScanOverlay(ctx);drawIndicators();drawBossBar(ctx);CALL.draw(ctx,4,Math.round(H*.13));drawFade();
 }
 function render(){
-  if(G.state==='play'||G.state==='dead'||G.state==='paused'||G.state==='talk')renderWorld();
+  if(G.state==='play'||G.state==='dead'||G.state==='paused'||G.state==='talk'||G.state==='breach')renderWorld();
   else if(G.state==='scene')SCENE.draw();
   else drawTitleBg();
 }

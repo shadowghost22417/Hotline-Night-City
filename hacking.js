@@ -13,7 +13,7 @@ function hackTargets(){
 function hackOptions(t){if(t&&t.kind==='dev')return DEV_ACTIONS[t.dtype];const D=deckDef();return(D&&D.pre?[D.pre]:[]).concat(G.loadout.hacks)}
 function hackUsable(id,t){
   if(!t||t.dead)return false;
-  if(t.kind==='dev'){if(!DEV_ACTIONS[t.dtype].includes(id))return false;if(id==='friendly')return t.side!=='player'||t.off;return!t.off}
+  if(t.kind==='dev'){if(!DEV_ACTIONS[t.dtype].includes(id))return false;if(id==='breach')return!t.breached;if(id==='friendly')return t.side!=='player'||t.off;return!t.off}
   if(HACKS[id].dev)return false;
   if(t.type==='boss'&&id!=='ping'&&id!=='storm')return false;   // full borg: military ICE
   if(t.type==='informant'&&!t.talked&&id!=='ping'&&id!=='reboot')return false;

@@ -104,6 +104,16 @@
   <button id="bDeadLoadout" class="small">LOADOUT</button>
 </div>
 
+<!-- breach protocol minigame -->
+<div id="breach" class="screen hidden">
+  <h2 class="neon">BREACH PROTOCOL</h2>
+  <div class="brTimer"><i id="brTime"></i></div>
+  <div class="brWrap">
+    <div id="brGrid"></div>
+    <div class="brSide"><div class="brL">BUFFER</div><div id="brBuf"></div><div class="brL">DAEMONS</div><div id="brDae"></div><div id="brMsg"></div></div>
+  </div>
+</div>
+
 <!-- pause -->
 <div id="pause" class="screen hidden">
   <h2 class="neon">PAUSED</h2>
@@ -146,6 +156,7 @@ try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():
 <script src="entities.js?v=7"></script>
 <script src="hacking.js?v=7"></script>
 <script src="devices.js?v=7"></script>
+<script src="breach.js?v=7"></script>
 <script src="story.js?v=7"></script>
 <script src="ui.js?v=7"></script>
 <script src="game.js?v=7"></script>
