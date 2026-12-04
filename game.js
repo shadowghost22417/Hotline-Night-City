@@ -9,8 +9,12 @@ const G={state:'title',t:0,ts:1,chrono:0,hitstop:0,shake:0,flash:0,flashCol:'#ff
   scan:null,uploads:[],ping:0,mi:0,called:{},bolts:[]};
 function curMission(){return MISSIONS[G.mi]||MISSIONS[0]}
 
+// zoom: screen pixels per world pixel (bigger = closer camera, bigger characters)
+const ZOOMS=[{id:'NORMAL',k:3},{id:'CLOSE',k:3.5},{id:'CLOSER',k:4}];
+let ZOOM=1;try{const z=localStorage.getItem('hnc_zoom');if(z!==null&&ZOOMS[+z])ZOOM=+z}catch(_){}
+function setZoom(z){ZOOM=(z+ZOOMS.length)%ZOOMS.length;try{localStorage.setItem('hnc_zoom',ZOOM)}catch(_){}resize()}
 function resize(){
-  H=Math.max(220,Math.min(290,Math.round(innerHeight/3)));W=Math.round(H*innerWidth/innerHeight);
+  H=Math.max(180,Math.min(290,Math.round(innerHeight/ZOOMS[ZOOM].k)));W=Math.round(H*innerWidth/innerHeight);
   cv.width=W;cv.height=H;ctx.imageSmoothingEnabled=false;skyC=null}
 function saveLoadout(){try{localStorage.setItem('hnc_loadout',JSON.stringify(G.loadout))}catch(_){}}
 function loadLoadout(){try{const s=JSON.parse(localStorage.getItem('hnc_loadout'));
@@ -26,8 +30,9 @@ function screenToWorld(cx,cy){const c=G.cam,r=cv.getBoundingClientRect(),sx=(cx-
 function updateCamera(dt){
   const p=G.player,c=G.cam;let lx=0,ly=0;
   if(p.alive){
-    if(IN.mode==='mouse'&&IN.mouse.moved){const w=screenToWorld(IN.mouse.x,IN.mouse.y);lx=clamp((w.x-p.x)*.32,-70,70);ly=clamp((w.y-p.y)*.32,-55,55)}
-    else{lx=Math.cos(p.a)*(IN.aim.active?55:30);ly=Math.sin(p.a)*(IN.aim.active?45:25)}}
+    const zk=H/270; // look-ahead shrinks with zoom so the player stays well on screen
+    if(IN.mode==='mouse'&&IN.mouse.moved){const w=screenToWorld(IN.mouse.x,IN.mouse.y);lx=clamp((w.x-p.x)*.32,-70*zk,70*zk);ly=clamp((w.y-p.y)*.32,-55*zk,55*zk)}
+    else{lx=Math.cos(p.a)*(IN.aim.active?55:30)*zk;ly=Math.sin(p.a)*(IN.aim.active?45:25)*zk}}
   const k=Math.min(1,dt*6);c.x+=(p.x+lx-c.x)*k;c.y+=(p.y+ly-c.y)*k;
   c.a=Math.sin(G.t*.55)*.035+Math.sin(G.t*.23)*.02;
 }
@@ -215,7 +220,7 @@ function renderWorld(){
   const g=wctx;g.clearRect(0,0,D,D);
   g.save();g.translate(Math.round(D/2-c.x),Math.round(D/2-c.y));
   g.drawImage(G.levelC,0,0);drawDance(g);g.drawImage(GORE.c,0,0);
-  drawGlass(g);drawDevices(g);drawCar(g);GORE.drawBodies(g);GORE.drawGibs(g);
+  drawGlass(g);drawDevices(g);drawCar(g);g.globalAlpha=.78;GORE.drawBodies(g);g.globalAlpha=1;GORE.drawGibs(g);
   if(hasImp('ghost'))drawCones(g);
   drawEntities(g);drawDoors(g);GORE.drawParts(g);
   g.globalCompositeOperation='lighter';

@@ -30,6 +30,7 @@ const UI={
     tap('bResume',()=>resume());
     tap('bPRestart',()=>restartFloor());
     tap('bPLoadout',()=>this.openLoadout());
+    const zl=()=>$('bZoom').textContent='ZOOM: '+ZOOMS[ZOOM].id;zl();tap('bZoom',()=>{setZoom(ZOOM+1);zl()});
     tap('bSound',()=>{SFX.setMuted(!SFX.muted);$('bSound').textContent='SOUND: '+(SFX.muted?'OFF':'ON')});
     tap('bPTitle',()=>{G.state='title';this.hud(false);this.show('title')});
     tap('bRetry',()=>newRun());

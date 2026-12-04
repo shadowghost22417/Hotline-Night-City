@@ -622,6 +622,8 @@ function drawEntities(ctx){
     const pose=enemyPose(e),W=e.weapon?WEAPONS[e.weapon.id]:null;
     if(e.fly){ctx.fillStyle='rgba(0,0,0,.35)';pdisc(ctx,e.x+3,e.y+6,4);const bob=Math.round(Math.sin(G.t*9+e.home.x));e.y+=bob;
       drawChar(ctx,e,e.type,pose,null,enemyAnim(e,pose,W));e.y-=bob;continue}
+    // red ground marker under every living enemy: readable in a crowd
+    if(e.type!=='boss'){const r=e.type==='dog'?5:6;ctx.drawImage(ringSprite(r,e.state==='alert'?'#ff2a50':'rgba(255,42,80,.6)'),Math.round(e.x)-r-1,Math.round(e.y)-r-1)}
     drawChar(ctx,e,e.type,pose,e.weapon&&e.weapon.id,enemyAnim(e,pose,W));
     if(e.stun>0&&e.armor===0){ctx.fillStyle=PAL.yellow;ctx.fillRect(Math.round(e.x)-1,Math.round(e.y)-10,2,2)}
     if(e.type==='boss'){drawBossHud(ctx,e);drawBossTele(ctx,e)}
@@ -636,10 +638,16 @@ function drawEntities(ctx){
   for(const a of G.after){const k=Math.max(0,a.t/a.life);if(k<.6)continue;ctx.globalAlpha=(k-.6)*.9;drawRot(ctx,tint(charSprite('player',a.pose,a.fr||''),a.col),a.x,a.y,a.a,12,12)}
   ctx.globalAlpha=1;
   if(p.alive){
+    // you: bright pulsing ring (violet while plating holds) + an arrow when it gets crowded
+    const pr=Math.sin(G.t*5)>0?10:11;ctx.fillStyle='rgba(5,217,232,.16)';pdisc(ctx,p.x,p.y,pr-1);
+    for(const[r,c]of[[pr,'#05d9e8'],[pr-1,'rgba(255,255,255,.8)']])ctx.drawImage(ringSprite(r,c),Math.round(p.x)-r-1,Math.round(p.y)-r-1);
+    if(p.plates>0)ctx.drawImage(ringSprite(7,'rgba(200,120,255,.9)'),Math.round(p.x)-8,Math.round(p.y)-8);
     if(p.inv>0&&p.plates===0&&p.dashT<=0&&Math.sin(G.t*40)>0)ctx.globalAlpha=.5;
     drawChar(ctx,p,'player',poseOf(p),p.weapon&&p.weapon.id,playerAnim(p));
     ctx.globalAlpha=1;
-    if(p.plates>0)ctx.drawImage(ringSprite(8,'rgba(177,74,237,.75)'),Math.round(p.x)-9,Math.round(p.y)-9);
+    let crowd=0;for(const e of G.enemies)if(!e.dead&&Math.abs(e.x-p.x)<80&&Math.abs(e.y-p.y)<80)crowd++;
+    if(crowd>=4&&!p.exec){const b=Math.round(Math.sin(G.t*8)*1.5),x=Math.round(p.x),y=Math.round(p.y)-17+b;ctx.fillStyle=PAL.cyan;
+      ctx.fillRect(x-3,y,7,1);ctx.fillRect(x-2,y+1,5,1);ctx.fillRect(x-1,y+2,3,1);ctx.fillRect(x,y+3,1,1)}
     if(p.exec&&p.exec.mode==='tap'&&p.exec.phase!=='end'){const big=p.exec.strikeT>0||Math.sin(G.t*14)>0;
       drawText(ctx,'TAP!',p.x,p.y-24-(big?1:0),big?PAL.yellow:'#ffffff',big?2:1);
       const n=p.exec.n,w=n*3;for(let i=0;i<n;i++){ctx.fillStyle=i<p.exec.hits?PAL.red:'#3b2d5a';ctx.fillRect(Math.round(p.x-w/2+i*3),Math.round(p.y-13),2,2)}}}

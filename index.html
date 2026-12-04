@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -110,6 +110,7 @@
   <button class="big" id="bResume">RESUME</button>
   <button id="bPRestart">RESTART FLOOR</button>
   <button id="bPLoadout">LOADOUT</button>
+  <button id="bZoom">ZOOM: CLOSE</button>
   <button id="bSound">SOUND: ON</button>
   <button id="bPTitle">QUIT TO TITLE</button>
 </div>
@@ -130,22 +131,22 @@
 
 <script>
 // self-update: home-screen apps and Pages cache index.html; if a newer build exists, reload past the cache
-window.HNC_VER='6';
+window.HNC_VER='7';
 try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(v&&v!==window.HNC_VER&&new URLSearchParams(location.search).get('u')!==v)location.replace(location.pathname+'?u='+v)}).catch(()=>{})}catch(_){}
 </script>
-<script src="pixel.js?v=6"></script>
-<script src="audio.js?v=6"></script>
-<script src="input.js?v=6"></script>
-<script src="level.js?v=6"></script>
-<script src="gore.js?v=6"></script>
-<script src="weapons.js?v=6"></script>
-<script src="cyberware.js?v=6"></script>
-<script src="entities.js?v=6"></script>
-<script src="hacking.js?v=6"></script>
-<script src="devices.js?v=6"></script>
-<script src="story.js?v=6"></script>
-<script src="ui.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="pixel.js?v=7"></script>
+<script src="audio.js?v=7"></script>
+<script src="input.js?v=7"></script>
+<script src="level.js?v=7"></script>
+<script src="gore.js?v=7"></script>
+<script src="weapons.js?v=7"></script>
+<script src="cyberware.js?v=7"></script>
+<script src="entities.js?v=7"></script>
+<script src="hacking.js?v=7"></script>
+<script src="devices.js?v=7"></script>
+<script src="story.js?v=7"></script>
+<script src="ui.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
