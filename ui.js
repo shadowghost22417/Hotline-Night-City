@@ -113,7 +113,7 @@ const UI={
   set(id,v){if(this._c[id]!==v){this._c[id]=v;$(id).textContent=v}},
   updateHud(dt){
     const p=G.player;if(!p)return;
-    this.set('score',G.score.toLocaleString('en-US'));
+    this.set('score',PSY.hudLie()?String(Math.floor(Math.random()*1e6)).padStart(6,'0'):G.score.toLocaleString('en-US'));
     const cb=G.combo>1?G.combo+'x COMBO':'';if(cb!==this._c.combo){this.set('combo',cb);if(cb){const c=$('combo');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}}
     const W=curDef(p);this.set('wName',W.name);
     this.set('wAmmo',W.kind==='gun'?`${p.weapon.ammo} / ${W.ammo}`:W.kind==='throw'?'x '+p.weapon.ammo:p.weapon?'MELEE':'—');

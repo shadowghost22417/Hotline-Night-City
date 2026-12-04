@@ -310,7 +310,7 @@ function makeNoise(x,y,r){
   for(const e of G.enemies){if(e.dead||e.state==='down'||e.state==='alert')continue;
     if(Math.hypot(e.x-x,e.y-y)<r){e.state='search';e.sx=x;e.sy=y;e.lookT=2.5;e.path=null}}}
 function knockdown(e,ang){
-  if(e.dead)return;e.act=null;e.dashT=0;e.state='down';e.downT=e.type==='informant'&&!e.talked?99:2.8;e.fallT=.22;e.beat=0;e.downA=ang;e.vx=Math.cos(ang)*140;e.vy=Math.sin(ang)*140;e.windup=0;e.path=null;e.execd=false;
+  if(e.dead)return;if(e.phantom){PSY.vanish(e);return}e.act=null;e.dashT=0;e.state='down';e.downT=e.type==='informant'&&!e.talked?99:2.8;e.fallT=.22;e.beat=0;e.downA=ang;e.vx=Math.cos(ang)*140;e.vy=Math.sin(ang)*140;e.windup=0;e.path=null;e.execd=false;
   SFX.play('punch');GORE.blood(e.x,e.y,ang,.8,6,60)}
 function hitEnemy(e,kill,ang,o={}){
   if(e.dead)return;
@@ -334,7 +334,7 @@ function hitEnemy(e,kill,ang,o={}){
   killEnemy(e,kill,ang,o);
 }
 function killEnemy(e,kill,ang,o={}){
-  if(e.dead)return;
+  if(e.dead)return;if(e.phantom){PSY.vanish(e);return}
   if(e.type==='boss'&&!o.bossFinal){if(e.state!=='down'){knockdown(e,ang);e.downT=1.9}return}
   if(e.type==='informant'&&!e.talked){if(e.state!=='down')knockdown(e,ang);return}
   if(e.type==='boss'){UI.msg('THE ANTAGONIST IS SCRAP',3);G.score+=3000;G.popups.push({x:e.x,y:e.y-20,text:'+3000',t:1.6,col:PAL.yellow});G.flash=.4;G.flashCol='#ffffff';
@@ -412,8 +412,8 @@ function randomWaypoint(e){
   return{x:e.home.x,y:e.home.y}}
 function enemyShoot(e,spread){
   const a=e.a+rnd(-spread,spread),mx=e.x+Math.cos(e.a)*13,my=e.y+Math.sin(e.a)*13;
-  G.bullets.push({x:mx,y:my,vx:Math.cos(a)*350,vy:Math.sin(a)*350,owner:'e',life:1.3,kill:'shot'});
-  GORE.flash(mx,my,12,'rgba(255,180,120,.85)');GORE.muzzle(mx,my,e.a,false);GORE.casing(e.x,e.y,e.a,false);e.recoil=.1;SFX.play('eshot');makeNoise(e.x,e.y,200)}
+  G.bullets.push({x:mx,y:my,vx:Math.cos(a)*350,vy:Math.sin(a)*350,owner:'e',life:1.3,kill:'shot',phantom:!!e.phantom});
+  GORE.flash(mx,my,12,'rgba(255,180,120,.85)');GORE.muzzle(mx,my,e.a,false);GORE.casing(e.x,e.y,e.a,false);e.recoil=.1;SFX.play('eshot');if(!e.phantom)makeNoise(e.x,e.y,200)}
 function updateEnemies(dt){
   const p=G.player;
   for(const e of G.enemies){
@@ -462,7 +462,7 @@ function updateEnemies(dt){
           const reach=e.r+p.r+(e.type==='dog'?5:8);
           if(e.windup>0){e.windup-=dt;
             if(e.windup<=0){e.swingT=.15;e.swingDir*=-1;e.atkCd=.55;SFX.play(e.type==='dog'?'bite':'swing');
-              if(d<reach+4&&angDiff(e.a,ap)<1.3)hurtPlayer(e.type==='dog'?'bite':'blunt',ap)}}
+              if(d<reach+4&&angDiff(e.a,ap)<1.3){if(e.phantom)PSY.hit(ap);else hurtPlayer(e.type==='dog'?'bite':'blunt',ap)}}}
           else if(d<reach&&e.atkCd<=0)e.windup=e.type==='dog'?.13:.24;
           else if(d>=reach-2){vx=Math.cos(ap)*T.chase;vy=Math.sin(ap)*T.chase}
         }
@@ -526,7 +526,7 @@ function updateBullets(dt){
       if(v===2)breakGlass(tx,ty,b.vx,b.vy);
       if(hitDoor(G.doors,px,py,b.x,b.y)){GORE.spark(px,py,4,'#ffd27a',60);b.dead=1;break}
       if(b.owner==='p'||b.owner==='b'){for(const e of G.enemies){if(e.dead||e===b.src)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+1.5){hitEnemy(e,b.kill,ang,b.owner==='b'?{berserk:true,kk:b.kk}:{silent:!!b.silent&&e.state!=='alert'});b.dead=1;break}}}
-      else if(p.alive&&Math.hypot(p.x-b.x,p.y-b.y)<p.r+1){const r=hurtPlayer('shot',ang);if(r!=='inv')b.dead=1}
+      else if(p.alive&&Math.hypot(p.x-b.x,p.y-b.y)<p.r+1){if(b.phantom){PSY.hit(ang);b.dead=1;break}const r=hurtPlayer('shot',ang);if(r!=='inv')b.dead=1}
     }
   }
   G.bullets=G.bullets.filter(b=>!b.dead);

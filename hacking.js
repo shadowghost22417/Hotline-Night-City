@@ -78,6 +78,7 @@ function updateHacking(dt){
 
 function applyHack(id,e){
   if(e.kind==='dev'){applyDevHack(id,e);return}
+  if(e.phantom){PSY.vanish(e);UI.msg('NO SIGNAL · NOBODY THERE',1.4);return}   // the one honest test
   const a=e.a+Math.PI;
   switch(id){
     case 'short':
@@ -140,7 +141,7 @@ function drawBrackets(c,x,y,r,col){c.fillStyle=col;x=Math.round(x);y=Math.round(
   for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const cx=x+sx*r,cy=y+sy*r;c.fillRect(sx<0?cx:cx-3,cy,4,1);c.fillRect(cx,sy<0?cy:cy-3,1,4)}}
 function drawHackWorld(c){
   const p=G.player;
-  if(G.ping>0||G.scan)for(const e of G.enemies){if(e.dead)continue; // see through walls
+  if(G.ping>0||G.scan)for(const e of G.enemies){if(e.dead||e.phantom)continue; // see through walls
     if(G.ping>0&&Math.sin(G.t*10)>-.3){c.globalAlpha=.55;drawRot(c,tint(charSprite(e.type,enemyPose(e)),PAL.red),e.x,e.y,e.a,12,12);c.globalAlpha=1}}
   if(G.scan){const tg=hackTargets(),s=G.scan;
     for(const e of tg){const sel=e===s.target,wall=throughWall(e);

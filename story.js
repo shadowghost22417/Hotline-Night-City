@@ -10,7 +10,7 @@ const CALLERS={
 // pre: apartment before the job · clear[floor]: call when that floor is cleared · enter[floor]: call when you reach it
 // post: in the car afterwards
 const STORY={
-  hotel:{
+  hotel:{psy:.25,
     pre:[['vex',"Morning, sleepyhead. It's Vex. Got a delivery for you."],
       ['vex','Hotel Paradiso, east side. Room service ordered something loud.'],
       ['vex','The Saito boys moved in on two floors. Nobody wants questions. Just clean house.'],
@@ -26,7 +26,7 @@ const STORY={
     clear:{0:[['vex',"Lobby's quiet. Penthouse is next. They'll be waiting up there."]]},
     post:[['vex',"Saw the news feed. Paradiso's closed for renovation. Nice work."],
       ['vex',"Get some sleep. I'll call when there's more."]]},
-  club:{
+  club:{psy:.15,
     pre:[['vex','Vex again. You like music? Too bad.'],
       ['vex','Club Neon Vein. Their drones have been filming things they should not.'],
       ['vex','The owner, Marlo, keeps a VIP lounge upstairs. He owes Kessler. Make him talk.']],
@@ -39,7 +39,7 @@ const STORY={
     clear:{0:[['vex',"Dance floor's empty. VIP lounge is on the second floor."]]},
     post:[['vex','Somebody from Kessler Biotech called me today. They know your name now.'],
       ['vex',"That's either very good or very bad."]]},
-  lab:{
+  lab:{psy:.9,
     pre:[['hale',"You don't know me. I work at Kessler Biotech."],
       ['hale','The people who hire Vex work for us. You have been cleaning up our competition.'],
       ['hale','Now the board wants you gone too. They sent the Antagonist. Yes. That one.'],
