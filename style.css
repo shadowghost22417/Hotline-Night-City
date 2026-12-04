@@ -196,3 +196,18 @@ body.touch.playing #tbtns{display:block}
 #scene #bSkip{position:absolute;top:calc(14px + var(--st));right:calc(16px + var(--sr));min-width:0}
 .sceneHint{font-family:var(--px);font-size:11px;color:#cbb8e8;text-shadow:2px 2px 0 #000;animation:flick 2s steps(1) infinite}
 #resBest{font-family:var(--sk);font-size:14px;color:var(--cyan)}
+
+/* style & garage */
+.stBody{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;max-height:70vh;overflow-y:auto;touch-action:pan-y}
+.stCol{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:300px}
+.stCol h3{font-family:var(--px);font-size:13px;color:var(--cyan)}
+.stCol canvas{image-rendering:pixelated;background:#140a20;box-shadow:inset 0 0 0 3px #3b2d5a}
+#stChar{width:216px;height:216px}#stCar{width:280px;height:170px}
+.stRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stL{font-family:var(--sk);font-size:13px;color:#cbb8e8;width:110px}
+#style button.stSw{min-width:0;width:44px;height:44px;min-height:44px;padding:0;box-shadow:inset 0 0 0 3px #00000088}
+#style button.stSw.sel{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #000}
+#style button.stM{min-width:0;min-height:44px;padding:10px 14px;font-size:11px}
+#style button.stM.sel{background:var(--cyan);color:var(--ink)}
+.card.locked{opacity:.45}
+#missions .row{display:flex;gap:12px}

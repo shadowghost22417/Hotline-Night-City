@@ -6,7 +6,7 @@ const G={state:'title',t:0,ts:1,chrono:0,hitstop:0,shake:0,flash:0,flashCol:'#ff
   cam:{x:0,y:0,a:0},L:null,levelC:null,lightC:null,player:null,enemies:[],doors:[],bullets:[],thrown:[],grenades:[],pickups:[],popups:[],after:[],
   score:0,combo:0,comboT:0,maxCombo:0,kills:0,killTypes:new Set(),implantKills:0,time:0,cleared:false,deadT:0,deadShown:false,
   loadout:{weapon:'katana',imp:{nervous:'chrono',arms:'scythe',optics:null,skin:'dermal',deck:'paraline'},hacks:['short','reboot','ping']},
-  scan:null,uploads:[],ping:0,mi:0,called:{}};
+  scan:null,uploads:[],ping:0,mi:0,called:{},bolts:[]};
 function curMission(){return MISSIONS[G.mi]||MISSIONS[0]}
 
 function resize(){
@@ -15,7 +15,8 @@ function resize(){
 function saveLoadout(){try{localStorage.setItem('hnc_loadout',JSON.stringify(G.loadout))}catch(_){}}
 function loadLoadout(){try{const s=JSON.parse(localStorage.getItem('hnc_loadout'));
   if(s&&WEAPONS[s.weapon]&&s.imp){for(const k of SLOT_IDS)if(!s.imp[k]||!IMPLANTS[s.imp[k]]||IMPLANTS[s.imp[k]].slot!==k)s.imp[k]=null;
-    s.hacks=(s.hacks||[]).filter(h=>HACKS[h]);const d=s.imp.deck&&IMPLANTS[s.imp.deck];s.hacks=d?s.hacks.slice(0,d.slots):[];
+    if(s.imp.deck&&IMPLANTS[s.imp.deck].locked&&!PROG.deck)s.imp.deck=null;
+    s.hacks=(s.hacks||[]).filter(h=>HACKS[h]&&!HACKS[h].pre&&!HACKS[h].dev);const d=s.imp.deck&&IMPLANTS[s.imp.deck];s.hacks=d?s.hacks.slice(0,d.slots):[];
     if(implantLoad(s.imp)<=LOAD_MAX)G.loadout=s}}catch(_){}}
 
 // ---------- camera ----------
@@ -46,7 +47,7 @@ function allCleared(){return G.floors.every(F=>F===G.floors[G.fi]?G.cleared:F.cl
 function checkpoint(){const p=G.player;
   G.ck={fi:G.fi,x:p.x,y:p.y,a:p.a,weapon:p.weapon?{...p.weapon}:null,plates:p.plates,energy:p.energy,ram:p.ram,keep:G.cleared,
     score:G.score,kills:G.kills,killTypes:new Set(G.killTypes),implantKills:G.implantKills,maxCombo:G.maxCombo}}
-function resetFx(){G.scan=null;G.uploads=[];G.ping=0;G.intrusion=null;G.offline=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
+function resetFx(){G.scan=null;G.uploads=[];G.bolts=[];G.ping=0;G.intrusion=null;G.offline=0;Object.assign(G,{combo:0,comboT:0,chrono:0,ts:1,hitstop:0,shake:0,flash:0,glitch:0,deadT:0,deadShown:false,state:'play',stairLock:true});
   G.popups=[];G.after=[];SFX.chrono(false)}
 function floorMsg(){const n=G.floors.length;
   if(allCleared())UI.msg(G.fi===0?'GET TO THE CAR':'ALL CLEAR · HEAD BACK DOWN',2);
@@ -132,6 +133,7 @@ function update(dt){
       if(!last||Math.hypot(last.x-pl.x,last.y-pl.y)>.8||Math.abs(last.a-pl.a)>.15||pl.swingT>0){G.rainbowH=((G.rainbowH||0)+1)%24;
         const o=playerAnim(pl);G.after.push({x:pl.x,y:pl.y,a:pl.a+(o.twist||0),pose:poseOf(pl),fr:o.fr,t:.55,life:.55,col:rainbow(G.rainbowH)})}}
     for(const a of G.after)a.t-=dt;G.after=G.after.filter(a=>a.t>0);
+    for(const b of G.bolts)b.t-=dt;G.bolts=G.bolts.filter(b=>b.t>0);
     for(const q of G.popups){q.t-=dt;q.y-=dt*14}G.popups=G.popups.filter(q=>q.t>0);
     if(G.combo>0){G.comboT-=wdt;if(G.comboT<=0)G.combo=0}
     if(!G.cleared&&G.enemies.every(e=>e.dead)){G.cleared=true;SFX.play('clear');
@@ -145,6 +147,7 @@ function update(dt){
     UI.updateHud(dt);
     CALL.update(dt);
   }else if(G.state==='scene')SCENE.update(dt);
+  else if(G.state==='talk'){CALL.update(dt);if(IN.take('imp')||IN.take('exe')||IN.take('atk'))CALL.tap();updateCamera(dt)}
   else if(G.state==='paused'){if(IN.take('pause'))resume()}
 }
 
@@ -218,7 +221,7 @@ function renderWorld(){
   g.globalCompositeOperation='lighter';
   g.globalAlpha=.4+(Math.random()<.02?.2:0);g.drawImage(G.lightC,0,0);g.globalAlpha=1;GORE.drawGlow(g);
   g.globalCompositeOperation='source-over';
-  drawHackWorld(g);drawStairsLabel(g);drawPopups(g);
+  drawHackWorld(g);drawBolts(g);drawStairsLabel(g);drawPopups(g);
   g.restore();
   const sx=Math.round((Math.random()-.5)*G.shake),sy=Math.round((Math.random()-.5)*G.shake);
   ctx.save();ctx.translate(Math.round(W/2)+sx,Math.round(H/2)+sy);ctx.rotate(c.a);ctx.drawImage(wc,-D/2,-D/2);ctx.restore();
@@ -227,10 +230,10 @@ function renderWorld(){
   if(G.glitch>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.min(.35,G.glitch*1.6);const o=Math.ceil(G.glitch*14);
     ctx.drawImage(cv,o,0);ctx.drawImage(cv,-o,Math.round(rnd(-1,1)));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   if(G.flash>0){ctx.globalAlpha=Math.min(.6,G.flash);ctx.fillStyle=G.flashCol;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
-  drawScanOverlay(ctx);drawIndicators();CALL.draw(ctx,4,Math.round(H*.13));drawFade();
+  drawScanOverlay(ctx);drawIndicators();drawBossBar(ctx);CALL.draw(ctx,4,Math.round(H*.13));drawFade();
 }
 function render(){
-  if(G.state==='play'||G.state==='dead'||G.state==='paused')renderWorld();
+  if(G.state==='play'||G.state==='dead'||G.state==='paused'||G.state==='talk')renderWorld();
   else if(G.state==='scene')SCENE.draw();
   else drawTitleBg();
 }
@@ -244,7 +247,7 @@ function frame(now){
 }
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-resize();loadLoadout();PROG.load();IN.init();UI.init();UI.show('title');
+resize();PROG.load();STYLE.load();loadLoadout();IN.init();UI.init();UI.show('title');
 requestAnimationFrame(frame);
 // debug/test hook
 window.HNC={G,newRun,restartFloor,finishRun,goFloor,IN,startFloor:newRun,CALL,SCENE,PROG};

@@ -6,7 +6,7 @@ const TS=16;
 // hackable devices: Y wall camera  Z wall turret  Q terminal  A vending machine
 // items: h silenced pistol  n throwing knives  g frag grenade  m EMP grenade
 // _ dance floor (lit tiles)
-// enemies: R boss (security chief)  T thug  P ganger (pistol)  M merc (smg)  H cyber-dog  F drone  E heavy (riot shield)  N netrunner      items: k katana  w pipe  s shotgun  p pistol  u smg
+// enemies: I informant (interrogate him)  R boss (security chief)  T thug  P ganger (pistol)  M merc (smg)  H cyber-dog  F drone  E heavy (riot shield)  N netrunner      items: k katana  w pipe  s shotgun  p pistol  u smg
 // missions: every floor is a 40-wide ASCII map. U leads to the next floor, V to the previous one.
 const MISSIONS=[
   {id:'hotel',name:'HOTEL PARADISO',sign:'HOTEL',theme:0,blurb:'Two floors of Saito muscle in a dying hotel.',
@@ -39,7 +39,7 @@ const MISSIONS=[
     '#%..........#............#............%#',
     '#..KK.h.T...#....OO......#...JJJJ......#',
     '#...........#....OO..P...G.............#',
-    '#..KK.......D............G.......N.....#',
+    '#..KKI......D............G.......N.....#',
     '#.....u.....#...C....C...G.............#',
     '#...........#....T.......#Q............#',
     '#####D####Y########D###########D########',
@@ -98,7 +98,7 @@ const MISSIONS=[
     '#..P......D......M......D.....P....%...#',
     '#....u....#.............#..............#',
     '#..CCC....#...O....O....#.....====.....#',
-    '#%........#.............#..........E...#',
+    '#%..I.....#.............#..........E...#',
     '#.........#.....Q.......#..............#',
     '#.........#.............#..............#',
     '########################################',
@@ -161,7 +161,7 @@ const MISSIONS=[
     '########################################',
   ]]},
 ];
-const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog',F:'drone',E:'heavy',N:'netrunner',R:'boss'};
+const ENEMY_CH={T:'thug',P:'ganger',M:'merc',H:'dog',F:'drone',E:'heavy',N:'netrunner',R:'boss',I:'informant'};
 const ITEM_CH={k:'katana',w:'pipe',s:'shotgun',p:'pistol',u:'smg',h:'whisper',n:'knives',g:'frag',m:'emp'};
 const FURN_CH='%CJKO=';
 

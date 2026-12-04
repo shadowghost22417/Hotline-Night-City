@@ -10,7 +10,26 @@ Three jobs, unlocked one after another: **Hotel Paradiso** (2 floors) · **Club 
 **Kessler Biotech** (3 floors, cameras, turrets, netrunners, boss). Best score and grade per job are saved.
 Before each job you get a holo-call in your apartment, short calls pop up in the corner during the job, and another call plays in the car afterwards.
 Tap / click / Space advances the text, SKIP jumps ahead.
-**Boss:** the security chief parries bullets and knives, telegraphs a dash strike with a red line — knock him down and finish him three times.
+**Interrogations:** in the hotel and the club there's an informant (suit, "INTERROGATE"). He runs away, a shot or a hit only knocks him down, and a takedown starts the interrogation.
+The informants talk about the Antagonist like a street legend.
+
+**Boss — THE ANTAGONIST:** a full-borg giant cyborg, no organics left. Bullets, blades and knives bounce off his chrome. Abilities (faster when enraged):
+- **Shoulder cannon:** 12-round burst, orange fan telegraph.
+- **Charge:** red line, then a dash that knocks everything over.
+- **Missiles:** 3 homing rockets.
+- **Ground slam:** red ring, shockwave in close range.
+- Calls in drones after each takedown.
+
+Knock him down (melee, door, dash, body throw, or 10 bullet hits) and finish him three times; only RED STORM and PING hacks work on him.
+
+**Red Tempest Deck:** you get it from the Antagonist's chassis (8 RAM, 3 slots).
+It comes with the pre-installed quickhack **RED STORM**: red lightning jumps from the target to every enemy standing close by (up to 8) and fries them.
+
+**Style & Garage** (mission screen):
+- Character: jacket, pants, hair/hood, visor colour.
+- Ride: model (coupe / muscle / van), paint, underglow — shown in the cutscenes.
+
+Saved locally.
 
 **iPad fullscreen:** Safari's fullscreen mode has system swipe gestures that interfere with the sticks, so the game doesn't use it on iPad.
 For real fullscreen: Share → *Add to Home Screen*, then start from the icon.

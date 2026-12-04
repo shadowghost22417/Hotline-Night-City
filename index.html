@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -61,7 +61,17 @@
 <div id="missions" class="screen hidden">
   <h2 class="neon">PICK A JOB</h2>
   <div id="msList"></div>
-  <button id="bMsBack" class="small">BACK</button>
+  <div class="row"><button id="bMsBack" class="small">BACK</button><button id="bStyle" class="small">STYLE &amp; GARAGE</button></div>
+</div>
+
+<!-- character & car customization -->
+<div id="style" class="screen hidden">
+  <h2 class="neon">STYLE &amp; GARAGE</h2>
+  <div class="stBody scroll">
+    <section class="stCol"><h3>CHARACTER</h3><canvas id="stChar" width="72" height="72"></canvas><div id="stCharOpts"></div></section>
+    <section class="stCol"><h3>RIDE</h3><canvas id="stCar" width="56" height="34"></canvas><div id="stCarOpts"></div></section>
+  </div>
+  <button id="bStBack" class="big">DONE</button>
 </div>
 
 <!-- story scene: apartment / car with a holo-call -->
@@ -118,18 +128,18 @@
 
 <div id="rotate"><div>&#10227;</div><p>ROTATE YOUR iPAD<br>TO LANDSCAPE</p></div>
 
-<script src="pixel.js?v=3"></script>
-<script src="audio.js?v=3"></script>
-<script src="input.js?v=3"></script>
-<script src="level.js?v=3"></script>
-<script src="gore.js?v=3"></script>
-<script src="weapons.js?v=3"></script>
-<script src="cyberware.js?v=3"></script>
-<script src="entities.js?v=3"></script>
-<script src="hacking.js?v=3"></script>
-<script src="devices.js?v=3"></script>
-<script src="story.js?v=3"></script>
-<script src="ui.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="pixel.js?v=4"></script>
+<script src="audio.js?v=4"></script>
+<script src="input.js?v=4"></script>
+<script src="level.js?v=4"></script>
+<script src="gore.js?v=4"></script>
+<script src="weapons.js?v=4"></script>
+<script src="cyberware.js?v=4"></script>
+<script src="entities.js?v=4"></script>
+<script src="hacking.js?v=4"></script>
+<script src="devices.js?v=4"></script>
+<script src="story.js?v=4"></script>
+<script src="ui.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

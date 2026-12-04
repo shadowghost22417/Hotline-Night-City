@@ -2,7 +2,7 @@
 // HOTLINE NC — menus, loadout clinic, HUD, results
 const $=id=>document.getElementById(id);
 const UI={
-  screens:['title','missions','scene','loadout','dead','pause','results'],
+  screens:['title','missions','style','scene','loadout','dead','pause','results'],
   show(id){for(const s of this.screens)$(s).classList.toggle('hidden',s!==id)},
   hud(on){$('hud').classList.toggle('hidden',!on);if(!on){$('hackBar').classList.add('hidden')}$('tbtns').classList.toggle('hidden',!on);document.body.classList.toggle('playing',on);if(!on)IN.reset()},
   init(){
@@ -18,6 +18,9 @@ const UI={
     if(ios&&!standalone)$('iosHint').innerHTML='FULLSCREEN: SHARE &#8599; &rarr; ADD TO HOME SCREEN, THEN START FROM THE ICON';
     tap('bStart',()=>{SFX.startMusic();try{const d=document.documentElement;if(!ios&&IN.mode==='touch'&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(_){}this.openMissions()});
     tap('bMsBack',()=>{G.state='title';this.show('title')});
+    tap('bStyle',()=>this.openStyle());
+    tap('bStBack',()=>{STYLE.save();this.openMissions()});
+    this.buildStyle();
     tap('bSkip',()=>CALL.skip());
     $('scene').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();SFX.init();CALL.tap()});
     $('sceneHint').textContent=touch?'TAP TO CONTINUE':'CLICK OR SPACE TO CONTINUE';
@@ -41,6 +44,21 @@ const UI={
         <span class="msF">${M.floors.length} FLOORS${best?` &middot; BEST ${best.toLocaleString('en-US')} &middot; ${PROG.grade[M.id]}`:''}</span></span>`;
       b.addEventListener('click',e=>{e.preventDefault();SFX.init();if(locked){SFX.play('deny');return}SFX.play('select');this.startMission(i)});
       list.appendChild(b)})},
+  openStyle(){G.state='style';this.show('style');this.drawStyle()},
+  buildStyle(){
+    const row=(box,label,key,vals,isModel)=>{const r=document.createElement('div');r.className='stRow';r.innerHTML=`<span class="stL">${label}</span>`;
+      for(const v of vals){const b=document.createElement('button');b.className=isModel?'stM':'stSw';b.dataset.k=key;b.dataset.v=v;
+        if(isModel)b.textContent=CAR_MODELS[v];else b.style.background=v;
+        b.addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('select');STYLE[key]=v;STYLE.apply();this.drawStyle()});r.appendChild(b)}
+      $(box).appendChild(r)};
+    row('stCharOpts','JACKET','jacket',STYLE_OPTS.jacket);row('stCharOpts','PANTS','pants',STYLE_OPTS.pants);
+    row('stCharOpts','HAIR / HOOD','hair',STYLE_OPTS.hair);row('stCharOpts','VISOR','visor',STYLE_OPTS.visor);
+    row('stCarOpts','MODEL','car',Object.keys(CAR_MODELS),true);row('stCarOpts','PAINT','paint',STYLE_OPTS.paint);row('stCarOpts','NEON','neon',STYLE_OPTS.neon)},
+  drawStyle(){
+    document.querySelectorAll('#style [data-k]').forEach(b=>b.classList.toggle('sel',STYLE[b.dataset.k]===b.dataset.v));
+    const c1=$('stChar').getContext('2d');c1.imageSmoothingEnabled=false;c1.clearRect(0,0,72,72);c1.save();c1.translate(36,36);c1.rotate(-Math.PI/2);c1.scale(2.5,2.5);
+    c1.drawImage(charSprite('player','fist',''),-12,-12);c1.restore();
+    const c2=$('stCar').getContext('2d');c2.imageSmoothingEnabled=false;c2.clearRect(0,0,56,34);c2.drawImage(carSprite(),5,5)},
   startMission(i){G.mi=i;G.noStory=false;const S=STORY[MISSIONS[i].id];SCENE.play('apartment',S&&S.pre,()=>this.openLoadout())},
   openLoadout(){G.state='loadout';this.hud(false);this.show('loadout');this.refreshLoadout()},
   info(name,txt){$('loInfo').innerHTML=`<b>${name}</b><br>${txt}`},
@@ -57,6 +75,7 @@ const UI={
         const b=document.createElement('button');b.className='card imp';b.dataset.i=id;
         b.innerHTML=`<img alt="" src="${spriteURL(implantIcon(id),3)}"><span><span class="cn">${I.name}</span><span class="cs">${I.slot==='deck'?I.ram+' RAM · '+I.slots+' slots':I.active?'active':'passive'}</span></span><span class="cc">${I.cost}</span>`;
         b.addEventListener('click',()=>{SFX.init();const imp=G.loadout.imp;
+          if(I.locked&&!PROG.deck){SFX.play('deny');this.info('LOCKED','Defeat the Antagonist to tear this deck out of his chassis.');return}
           if(imp[s.id]===id){imp[s.id]=null;SFX.play('click')}
           else{const old=imp[s.id];imp[s.id]=id;if(implantLoad(imp)>LOAD_MAX){imp[s.id]=old;SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny');
               this.info('SYSTEM OVERLOAD','Not enough system capacity &mdash; remove another implant first.');return}
@@ -68,7 +87,7 @@ const UI={
     // quickhacks slotted into the deck
     const qb=document.createElement('div');qb.className='slot';qb.innerHTML='<div class="sl">QUICKHACKS <b id="qhCount"></b></div><div class="row3"></div>';
     const qr=qb.lastElementChild;
-    for(const id in HACKS){const H=HACKS[id],b=document.createElement('button');b.className='card imp';b.dataset.h=id;
+    for(const id in HACKS){const H=HACKS[id];if(H.dev||H.pre)continue;const b=document.createElement('button');b.className='card imp';b.dataset.h=id;
       b.innerHTML=`<img alt="" src="${spriteURL(hackIcon(id),3)}"><span><span class="cn">${H.name}</span><span class="cs">${H.ram} RAM · ${H.t}s</span></span>`;
       b.addEventListener('click',()=>{SFX.init();const D=deckDef(),hs=G.loadout.hacks;
         if(!D){SFX.play('deny');this.info('NO CYBERDECK','Install a cyberdeck first, then slot quickhacks into it.');return}
@@ -82,6 +101,8 @@ const UI={
   refreshLoadout(){
     document.querySelectorAll('#loWeapons .card').forEach(b=>b.classList.toggle('sel',b.dataset.w===G.loadout.weapon));
     const imp=G.loadout.imp;document.querySelectorAll('#loImplants .card').forEach(b=>b.classList.toggle('sel',Object.values(imp).includes(b.dataset.i)));
+    document.querySelectorAll('#loImplants .card[data-i]').forEach(b=>{const I=IMPLANTS[b.dataset.i];if(!I.locked)return;
+      b.classList.toggle('locked',!PROG.deck);b.querySelector('.cs').textContent=PROG.deck?`${I.ram} RAM · ${I.slots}+1 slots`:'LOCKED · BEAT THE BOSS'});
     document.querySelectorAll('#loImplants .card[data-h]').forEach(b=>b.classList.toggle('sel',G.loadout.hacks.includes(b.dataset.h)));
     const D=deckDef();$('qhCount').textContent=D?`${G.loadout.hacks.length}/${D.slots}`:'(no deck)';
     const l=implantLoad(imp);$('loLoad').textContent=`SYSTEM LOAD ${l}/${LOAD_MAX}`;$('loLoadBar').style.width=(l/LOAD_MAX*100)+'%';

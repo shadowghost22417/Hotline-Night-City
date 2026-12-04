@@ -9,11 +9,13 @@ function hackTargets(){
   for(const d of G.devices){if(d.dead||d.off&&d.dtype!=='turret')continue;
     if(Math.hypot(d.x-p.x,d.y-p.y)<=SCAN_RANGE&&los(G.L,G.doors,p.x,p.y,d.x,d.y))list.push(d)}
   return list}
-function hackOptions(t){return t&&t.kind==='dev'?DEV_ACTIONS[t.dtype]:G.loadout.hacks}
+function hackOptions(t){if(t&&t.kind==='dev')return DEV_ACTIONS[t.dtype];const D=deckDef();return(D&&D.pre?[D.pre]:[]).concat(G.loadout.hacks)}
 function hackUsable(id,t){
   if(!t||t.dead)return false;
   if(t.kind==='dev'){if(!DEV_ACTIONS[t.dtype].includes(id))return false;if(id==='friendly')return t.side!=='player'||t.off;return!t.off}
   if(HACKS[id].dev)return false;
+  if(t.type==='boss'&&id!=='ping'&&id!=='storm')return false;   // full borg: military ICE
+  if(t.type==='informant'&&!t.talked&&id!=='ping'&&id!=='reboot')return false;
   if(id==='glitch')return!!t.weapon&&!t.builtin;
   return true}
 
@@ -90,9 +92,24 @@ function applyHack(id,e){
     case 'berserk':e.berserk=6;e.state='alert';e.windup=0;SFX.play('alert');
       G.popups.push({x:e.x,y:e.y-10,text:'BERSERK',t:.9,col:PAL.red});break;
     case 'ping':G.ping=6;SFX.play('alert');break;
+    case 'storm':redStorm(e);break;
   }
 }
 
+// RED STORM: lightning arcs from you to the target, then jumps to everyone packed close (chain, max 8)
+function redStorm(t){
+  const hit=[t],q=[t];
+  while(q.length&&hit.length<8){const s=q.shift();for(const o of G.enemies){if(o.dead||hit.includes(o)||hit.length>=8)continue;
+    if(Math.hypot(o.x-s.x,o.y-s.y)<58&&los(G.L,G.doors,s.x,s.y,o.x,o.y)){hit.push(o);q.push(o);G.bolts.push(bolt(s.x,s.y,o.x,o.y))}}}
+  const p=G.player;G.bolts.push(bolt(p.x,p.y,t.x,t.y));
+  SFX.play('zap');G.flash=.25;G.flashCol='#ff2340';G.shake+=6;
+  for(const e of hit){GORE.spark(e.x,e.y,24,PAL.red,170);killEnemy(e,'zap',rnd(6.28),{implant:true})}
+  if(hit.length>2)G.popups.push({x:t.x,y:t.y-16,text:'CHAIN x'+hit.length,t:1.2,col:PAL.red})}
+function bolt(x0,y0,x1,y1){const pts=[[x0,y0]],n=Math.max(3,Math.round(Math.hypot(x1-x0,y1-y0)/9)),nx=-(y1-y0),ny=x1-x0,l=Math.hypot(nx,ny)||1;
+  for(let i=1;i<n;i++){const k=i/n,j=rnd(-6,6);pts.push([x0+(x1-x0)*k+nx/l*j,y0+(y1-y0)*k+ny/l*j])}pts.push([x1,y1]);return{pts,t:.45}}
+function drawBolts(c){for(const b of G.bolts){const on=b.t>.3||Math.sin(b.t*60)>0;if(!on)continue;
+  for(let i=1;i<b.pts.length;i++){pline(c,b.pts[i-1][0],b.pts[i-1][1],b.pts[i][0],b.pts[i][1],i%2?PAL.red:'#ff8a9a');
+    pline(c,b.pts[i-1][0]+1,b.pts[i-1][1],b.pts[i][0]+1,b.pts[i][1],'rgba(255,35,64,.5)')}}}
 // berserk AI: hunt the nearest other enemy; kills count as yours
 function updateBerserk(e,dt){
   const T=ETYPES[e.type];e.berserk-=dt;

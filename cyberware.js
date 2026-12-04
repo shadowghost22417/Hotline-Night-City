@@ -26,6 +26,8 @@ const IMPLANTS={
     desc:'Tuned for speed. 4 RAM · uploads 60% faster · 2 quickhack slots.'},
   blackice:{slot:'deck',name:'BLACK ICE DECK',cost:3,ram:9,speed:.75,slots:4,
     desc:'Military-grade memory. 9 RAM · slow uploads · 4 quickhack slots.'},
+  tempest:{slot:'deck',name:'RED TEMPEST DECK',cost:3,ram:8,speed:1.25,slots:3,pre:'storm',locked:true,
+    desc:"Torn out of the Antagonist's chassis. 8 RAM · fast uploads · 3 slots + RED STORM pre-installed: red lightning fries the target and everyone packed in close."},
 };
 // quickhacks: RAM cost, upload time (s), what they can target
 const HACKS={
@@ -34,6 +36,7 @@ const HACKS={
   reboot:{name:'OPTICS REBOOT',ram:1,t:.4,desc:'Blinds the target for 4 s.'},
   berserk:{name:'BERSERK',ram:4,t:1.4,desc:'Target turns on their friends for 6 s.'},
   ping:{name:'PING',ram:1,t:.2,desc:'Reveals everyone on the floor for 6 s.'},
+  storm:{name:'RED STORM',ram:4,t:.8,pre:true,desc:'Red lightning jumps from the target to everyone standing close. They fry.'},
 };
 function deckDef(){const d=G.loadout.imp.deck;return d?IMPLANTS[d]:null}
 function implantLoad(imp){let s=0;for(const k in imp)if(imp[k])s+=IMPLANTS[imp[k]].cost;return s}

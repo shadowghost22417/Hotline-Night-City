@@ -3,6 +3,9 @@
 const CALLERS={
   vex:{name:'VEX',col:'#ff2a6d'},
   hale:{name:'DR. HALE',col:'#05d9e8'},
+  you:{name:'YOU',col:'#ffe44d'},
+  clerk:{name:'BOOKKEEPER',col:'#ff8a3d'},
+  marlo:{name:'MARLO',col:'#b14aed'},
 };
 // pre: apartment before the job · clear[floor]: call when that floor is cleared · enter[floor]: call when you reach it
 // post: in the car afterwards
@@ -11,67 +14,96 @@ const STORY={
     pre:[['vex',"Morning, sleepyhead. It's Vex. Got a delivery for you."],
       ['vex','Hotel Paradiso, east side. Room service ordered something loud.'],
       ['vex','The Saito boys moved in on two floors. Nobody wants questions. Just clean house.'],
+      ['vex','Their bookkeeper is up in the penthouse. Knock him down and make him talk before you leave.'],
       ['vex',"Car's downstairs. Don't keep the guests waiting."]],
+    talk:[['clerk',"Okay! Okay! Don't kill me, I just do the numbers!"],
+      ['you','Who pays the Saito boys?'],
+      ['clerk','Kessler money. All of it. But you do NOT want Kessler.'],
+      ['clerk','Kessler means the Antagonist. Their security chief.'],
+      ['you','Never heard of him.'],
+      ['clerk','Nobody knows his real name. They say he walked out of a firefight with forty rounds in him and finished his coffee.'],
+      ['clerk',"If he hears about tonight, you're already dead. You just don't know it yet."]],
     clear:{0:[['vex',"Lobby's quiet. Penthouse is next. They'll be waiting up there."]]},
     post:[['vex',"Saw the news feed. Paradiso's closed for renovation. Nice work."],
       ['vex',"Get some sleep. I'll call when there's more."]]},
   club:{
     pre:[['vex','Vex again. You like music? Too bad.'],
       ['vex','Club Neon Vein. Their drones have been filming things they should not.'],
-      ['vex','The owner keeps a VIP lounge upstairs. Make him regret the guest list.']],
+      ['vex','The owner, Marlo, keeps a VIP lounge upstairs. He owes Kessler. Make him talk.']],
+    talk:[['marlo',"Wait wait wait! The drones were Kessler's idea, not mine!"],
+      ['you','Tell me about the Antagonist.'],
+      ['marlo',"...Don't say that name in here. Last guy who did, they found him in three different districts."],
+      ['marlo','He was a soldier once. Then he kept swapping parts. Arms. Spine. Lungs. Heart.'],
+      ['marlo','Corps rent him out like a tank. Whole gangs just vanish the night he shows up.'],
+      ['marlo',"He doesn't sleep. He doesn't stop. He just... arrives."]],
     clear:{0:[['vex',"Dance floor's empty. VIP lounge is on the second floor."]]},
     post:[['vex','Somebody from Kessler Biotech called me today. They know your name now.'],
       ['vex',"That's either very good or very bad."]]},
   lab:{
     pre:[['hale',"You don't know me. I work at Kessler Biotech."],
       ['hale','The people who hire Vex work for us. You have been cleaning up our competition.'],
-      ['hale','Now the board wants you gone too. Their security chief is already on it.'],
+      ['hale','Now the board wants you gone too. They sent the Antagonist. Yes. That one.'],
       ['hale','Come to the lab. Three floors. End it where it started.']],
     clear:{0:[['hale','Labs are upstairs. Cameras everywhere. Loop them if you can.']],
       1:[['hale','Top floor. Be careful.']]},
-    enter:{2:[['hale',"That's him. Chrome legs, fast as a bullet."],['hale','Knock him down and finish him. Three times. He keeps getting up.']]},
+    enter:{2:[['hale',"That's him. The Antagonist."],['hale','He went full borg. No organics left. Not one living cell.'],
+      ['hale','Bullets bounce off that chrome. Get close, knock him down and finish him. Three times.']]},
     post:[['vex',"...You're still breathing. Didn't think that was in the script."],
       ['vex',"Kessler stock just dropped forty percent. Funny how that works."],
-      ['hale','Thank you. Now forget my name.']]},
+      ['hale','Thank you. Now forget my name.'],
+      ['vex','That red deck you tore out of him? Keep it. Looks good on you.']]},
 };
 
 // ---------- progress ----------
-const PROG={unlocked:1,best:{},grade:{},
-  load(){try{const s=JSON.parse(localStorage.getItem('hnc_progress'));if(s){this.unlocked=Math.max(1,Math.min(MISSIONS.length,s.unlocked|0));this.best=s.best||{};this.grade=s.grade||{}}}catch(_){}},
-  save(){try{localStorage.setItem('hnc_progress',JSON.stringify({unlocked:this.unlocked,best:this.best,grade:this.grade}))}catch(_){}},
+const PROG={unlocked:1,best:{},grade:{},deck:false,
+  load(){try{const s=JSON.parse(localStorage.getItem('hnc_progress'));if(s){this.unlocked=Math.max(1,Math.min(MISSIONS.length,s.unlocked|0));this.best=s.best||{};this.grade=s.grade||{};this.deck=!!s.deck}}catch(_){}},
+  save(){try{localStorage.setItem('hnc_progress',JSON.stringify({unlocked:this.unlocked,best:this.best,grade:this.grade,deck:this.deck}))}catch(_){}},
+  unlockDeck(){if(this.deck)return false;this.deck=true;this.save();return true},
   record(mi,total,grade){const id=MISSIONS[mi].id,R='FDCBAA+'.split('');
     if(total>(this.best[id]||0))this.best[id]=total;
     const old=this.grade[id],rk=g=>g==='A+'?6:'FDCBA'.indexOf(g);if(!old||rk(grade)>rk(old))this.grade[id]=grade;
     this.unlocked=Math.max(this.unlocked,Math.min(MISSIONS.length,mi+2));this.save()}};
 
 // ---------- portraits (56x52, facing the camera) ----------
-function portrait(who,mouth,blink){return spr('pt'+who+mouth+blink,()=>{const c=mk(56,52),p=P(c);c.noOutline=true;
-  p.rect(0,0,56,52,who==='vex'?'#1a0716':'#06161c');                    // backdrop
-  for(let y=0;y<52;y+=4)p.rect(0,y,56,1,who==='vex'?'#230a1e':'#0a2028');
+function portrait(who,mouth,blink){const key='pt'+who+mouth+blink+(who==='you'?STYLE.jacket+STYLE.hair+STYLE.visor:'');
+  return spr(key,()=>{const c=mk(56,52),p=P(c);c.noOutline=true;
+  const bg={vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
+  p.rect(0,0,56,52,bg[0]);for(let y=0;y<52;y+=4)p.rect(0,y,56,1,bg[1]);
   if(who==='vex'){
-    p.ell(28,52,22,14,'#1b1622');p.ell(28,52,18,11,'#2a2232');           // shoulders, jacket
-    p.rect(24,34,8,8,'#c99273');                                          // neck
-    p.ell(28,24,13,15,'#141018');                                         // hood
-    p.ell(28,25,9.5,11,'#c99273');                                        // face
-    p.rect(19,18,19,6,'#0b0810');p.rect(20,20,17,2,blink?'#5a1030':PAL.pink);p.dot(23,20,'#ffd0e0'); // visor slit
-    p.rect(20,28,17,9,'#22202a');p.rect(20,28,17,1,'#3a3644');           // mouth mask
+    p.ell(28,52,22,14,'#1b1622');p.ell(28,52,18,11,'#2a2232');p.rect(24,34,8,8,'#c99273');
+    p.ell(28,24,13,15,'#141018');p.ell(28,25,9.5,11,'#c99273');
+    p.rect(19,18,19,6,'#0b0810');p.rect(20,20,17,2,blink?'#5a1030':PAL.pink);p.dot(23,20,'#ffd0e0');
+    p.rect(20,28,17,9,'#22202a');p.rect(20,28,17,1,'#3a3644');
     const bars=[[1,1,1],[1,3,1],[2,4,2]][mouth];for(let i=0;i<5;i++){const h=bars[i%3];p.rect(22+i*3,32-h,2,h*2,PAL.pink)}
-    p.rect(15,30,3,6,PAL.steel[3]);p.dot(16,31,PAL.cyan);                // jack
-  }else{
-    p.ell(28,52,22,14,'#d8dde4');p.ell(28,52,10,12,'#2a3a4a');p.line(28,40,28,52,'#9aa4b0');  // lab coat, shirt
-    p.rect(24,34,8,8,'#d9a888');
-    p.ell(28,24,10.5,12.5,'#d9a888');                                     // face
-    p.ell(28,15,11.5,7,'#8e939c');p.rect(17,15,4,10,'#8e939c');p.rect(35,15,4,8,'#8e939c'); // grey hair
-    for(const x of[22,34]){p.rect(x-4,21,8,5,'#0b2a33');p.rect(x-4,21,8,1,PAL.cyan);if(!blink)p.dot(x,23,'#e8ffff')} // glasses
-    p.line(25,23,31,23,PAL.cyan);
+    p.rect(15,30,3,6,PAL.steel[3]);p.dot(16,31,PAL.cyan);
+  }else if(who==='hale'){
+    p.ell(28,52,22,14,'#d8dde4');p.ell(28,52,10,12,'#2a3a4a');p.line(28,40,28,52,'#9aa4b0');p.rect(24,34,8,8,'#d9a888');
+    p.ell(28,24,10.5,12.5,'#d9a888');p.ell(28,15,11.5,7,'#8e939c');p.rect(17,15,4,10,'#8e939c');p.rect(35,15,4,8,'#8e939c');
+    for(const x of[22,34]){p.rect(x-4,21,8,5,'#0b2a33');p.rect(x-4,21,8,1,PAL.cyan);if(!blink)p.dot(x,23,'#e8ffff')}
+    p.line(25,23,31,23,PAL.cyan);p.rect(25,31,7,1,'#7a4a3a');if(mouth)p.rect(26,32,5,mouth,'#3a1a1a');p.dot(38,30,PAL.lime);
+  }else if(who==='you'){
+    p.ell(28,52,22,14,shade(STYLE.jacket,-.3));p.ell(28,52,18,11,STYLE.jacket);p.rect(24,34,8,8,'#c8946f');
+    p.ell(28,23,13,15,STYLE.hair);p.ell(28,26,9,10,'#e0b08f');p.rect(18,12,20,8,STYLE.hair);
+    p.rect(18,21,20,5,'#0b0810');p.rect(19,22,18,2,blink?shade(STYLE.visor,-.5):STYLE.visor);p.dot(22,22,'#ffffff');
     p.rect(25,31,7,1,'#7a4a3a');if(mouth)p.rect(26,32,5,mouth,'#3a1a1a');
-    p.dot(38,30,PAL.lime);                                                // implant LED
+  }else if(who==='clerk'){ // Saito bookkeeper: slick hair, round glasses, sweating
+    p.ell(28,52,22,14,'#1d2438');p.rect(24,40,8,12,'#e8e0d0');p.line(28,41,28,52,PAL.red,2);p.rect(24,34,8,8,'#d8b090');
+    p.ell(28,25,10,12,'#d8b090');p.ell(28,15,11,6,'#0e0c10');p.rect(18,14,3,8,'#0e0c10');
+    for(const x of[23,33]){p.ell(x,23,3.5,3,'#1a1a1a');p.ell(x,23,2.5,2,blink?'#8a7060':'#e8f0ff');if(!blink)p.dot(x,23,'#111')}p.line(26,23,30,23,'#1a1a1a');
+    p.rect(24,31,9,1,'#6a3a2a');if(mouth)p.rect(25,32,7,mouth+1,'#2a0a0a');
+    const sw=Math.floor(Date.now()/400)%2;p.dot(38,18+sw,'#bfe8ff');p.dot(17,24-sw,'#bfe8ff');
+  }else if(who==='marlo'){ // club owner: pink mohawk, shades, gold chain
+    p.ell(28,52,22,14,'#3a1450');p.ell(28,52,9,12,'#1a1020');p.rect(24,34,8,8,'#b07a58');
+    p.ell(28,25,10,12,'#b07a58');p.rect(25,6,6,12,PAL.pink);p.rect(26,4,4,3,'#ff8ac0');
+    p.rect(18,20,20,5,'#0a0a0a');p.rect(18,20,20,1,PAL.pink);if(!blink){p.dot(21,22,'#444');p.dot(33,22,'#444')}
+    p.rect(24,31,9,1,'#5a2a1a');if(mouth)p.rect(25,32,7,mouth,'#2a0a0a');
+    for(let i=0;i<9;i++)p.dot(22+i,43+Math.round(Math.sin(i*.5)*2),PAL.yellow);
   }
   return c})}
 
 // ---------- the call box ----------
 const CALL={cur:null,
-  start(lines,o={}){this.cur={lines,i:0,ch:0,t:0,open:0,hold:0,close:0,block:!!o.block,onEnd:o.onEnd,ringT:o.block?.9:.6};SFX.play('ring')},
+  start(lines,o={}){this.cur={lines,i:0,ch:0,t:0,open:0,hold:0,close:0,block:!!o.block,onEnd:o.onEnd,ringT:o.noRing?0:o.block?.9:.6};if(!o.noRing)SFX.play('ring')},
   active(){return!!this.cur},
   update(dt){const c=this.cur;if(!c)return;c.t+=dt;
     if(c.ringT>0){c.ringT-=dt;return}
@@ -97,7 +129,7 @@ const CALL={cur:null,
       ctx.fillStyle='rgba(0,0,0,.22)';for(let r=0;r<52;r+=2)ctx.fillRect(x+4,y+4+r,56,1);
       ctx.fillStyle=C.col;ctx.globalAlpha=.08;ctx.fillRect(x+4,y+4,56,52);ctx.globalAlpha=1;
       drawText(ctx,C.name,x+4,y+60,C.col,1,'l');
-      if(Math.sin(c.t*6)>-.3){ctx.fillStyle=PAL.red;ctx.fillRect(x+38,y+61,3,3)}drawText(ctx,'LIVE',x+43,y+60,'#ffffff',1,'l')}
+      ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x+39,y+5,20,7);if(Math.sin(c.t*6)>-.3){ctx.fillStyle=PAL.red;ctx.fillRect(x+40,y+7,3,3)}drawText(ctx,'LIVE',x+45,y+6,'#ffffff',1,'l')}
     ctx.fillStyle=C.col;ctx.fillRect(x+2,cy,60,1);ctx.fillRect(x+2,cy+h-1,60,1);ctx.fillRect(x,cy+2,1,h-4);ctx.fillRect(x+63,cy+2,1,h-4);
     ctx.fillRect(x+1,cy+1,1,1);ctx.fillRect(x+62,cy+1,1,1);ctx.fillRect(x+1,cy+h-2,1,1);ctx.fillRect(x+62,cy+h-2,1,1);
     if(k<1)return;
@@ -164,5 +196,23 @@ function drawCarScene(t){
   ctx.globalAlpha=.25;ctx.fillStyle=PAL.yellow;ctx.beginPath();ctx.moveTo(cx+46,cy-12);ctx.lineTo(cx+46,cy+12);ctx.lineTo(W,cy+40);ctx.lineTo(W,cy-40);ctx.fill();ctx.globalAlpha=1;
   drawRain(t,70,4);
 }
+// ---------- interrogation: knock the informant down, then EXECUTE/ATTACK on him starts the talk ----------
+function interrogate(e){const S=STORY[curMission().id],lines=S&&S.talk||[['you','Talk.']],p=G.player;
+  p.a=Math.atan2(e.y-p.y,e.x-p.x);e.execd=true;endScan();IN.reset();G.state='talk';UI.hud(false);UI.show('scene');SFX.play('punch');
+  CALL.start(lines,{block:true,noRing:true,onEnd:()=>{
+    e.talked=true;e.dead=true;e.state='dead';const b=GORE.body(e.x,e.y,0,0,e.downA,corpseSprite('informant','whole',2),false);b.noPool=true;b.noticed=true;
+    G.state='play';UI.show(null);UI.hud(true);UI.msg('HE PASSED OUT · INTEL GAINED',1.6);G.score+=1000;
+    G.popups.push({x:e.x,y:e.y-14,text:'INTEL +1000',t:1.4,col:PAL.yellow})}})}
+
+// ---------- character & car style (garage) ----------
+const STYLE_OPTS={jacket:['#4a4650','#7a1a2a','#1d3a5a','#2a4a2a','#d8d0c0','#5a2a6a'],pants:['#1c1b21','#2a2a3a','#3a2418','#4a1030'],
+  hair:['#16141a','#d8d0c0','#ff2a6d','#05d9e8','#6a3a1a'],visor:['#8d96a3','#ff2340','#05d9e8','#ffe44d','#7dff6a'],
+  paint:['#2d1150','#7a0a1a','#0b3a4a','#1a1a1a','#c8cdd4','#a8820a'],neon:['#ff2a6d','#05d9e8','#7dff6a','#ffe44d','#b14aed']};
+const STYLE={jacket:'#4a4650',pants:'#1c1b21',hair:'#16141a',visor:'#8d96a3',car:'coupe',paint:'#2d1150',neon:'#ff2a6d',
+  load(){try{const s=JSON.parse(localStorage.getItem('hnc_style'));if(s){for(const k in STYLE_OPTS)if(STYLE_OPTS[k].includes(s[k]))this[k]=s[k];if(CAR_MODELS[s.car])this.car=s.car}}catch(_){}this.apply()},
+  save(){const o={car:this.car};for(const k in STYLE_OPTS)o[k]=this[k];try{localStorage.setItem('hnc_style',JSON.stringify(o))}catch(_){}},
+  apply(){const C=CHAR.player;C.body=this.jacket;C.bodyD=shade(this.jacket,-.4);C.pants=this.pants;C.head=this.hair;C.visor=this.visor;
+    for(const k in SPR)if(/^(cplayer|kplayer)/.test(k))delete SPR[k]}};
+
 // in-game call triggers
 function storyCall(kind,fi){const S=STORY[curMission().id];if(!S||G.noStory)return;const L=S[kind]&&S[kind][fi];if(L&&!G.called[kind+fi]){G.called[kind+fi]=true;CALL.start(L)}}

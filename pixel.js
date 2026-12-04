@@ -89,6 +89,7 @@ const CHAR={
   dog:{body:'#6a5442',bodyD:'#3f3126',head:'#56443a',pants:'#2a2018'},
   heavy:{body:'#4b5a44',bodyD:'#2b3427',head:'#1d231b',skin:'#a87a58',visor:'#ffe44d',pants:'#1a1d18',trim:'#ffe44d'},
   netrunner:{body:'#2b2f3a',bodyD:'#171a21',head:'#0f1116',skin:'#c99a7a',visor:'#05d9e8',pants:'#14161c'},
+  informant:{body:'#3a3f5c',bodyD:'#22263a',head:'#1a1410',skin:'#d9a888',pants:'#15171f',trim:'#e8e0d0'},
   boss:{body:'#1d1d26',bodyD:'#0e0e14',head:'#aeb6c2',skin:'#aeb6c2',visor:'#ff2340',pants:'#0c0c10',trim:'#ff2340'},
   drone:{body:'#3a4150',bodyD:'#232833',head:'#2a2f3a',pants:'#111'},
 };
@@ -99,6 +100,15 @@ function charSprite(type,pose,fr=''){return spr('c'+type+pose+fr,()=>{
   if(type==='drone'){
     for(const[x,y]of[[7,6],[7,18],[17,6],[17,18]]){p.line(12,12,x,y,C.bodyD,2);p.ell(x,y,3.4,3.4,'rgba(200,210,230,.35)');p.dot(x,y,PAL.steel[1])}
     p.ell(12,12,4.2,4.2,C.bodyD);p.ell(12,12,3.2,3.2,C.body);p.rect(15,11,6,2,PAL.steel[3]);p.dot(14,12,PAL.red);p.dot(11,10,PAL.cyan);return c}
+  if(type==='boss'){const M='#5a606c',Ml='#8d95a3',Md='#2b2f38',R=PAL.red;
+    p.ell(10,12,6,9,Md);p.ell(10.5,12,5,8,M);
+    p.rect(6,2,8,5,Md);p.rect(7,3,6,3,Ml);p.rect(6,17,8,5,Md);p.rect(7,18,6,3,Ml);
+    p.rect(12,2,12,4,Md);p.rect(13,3,11,2,M);p.rect(22,2,3,4,'#111');p.dot(24,3,R);
+    if(fr==='S')p.rect(25,2,2,4,PAL.orange);
+    p.line(12,18,18,19,Md,3);p.rect(18,17,4,5,M);p.dot(22,17,Ml);p.dot(22,21,Ml);p.dot(23,19,Ml);
+    p.ell(12,12,3.6,3.6,Md);p.ell(12,12,2.8,2.8,Ml);p.rect(13,11,3,2,'#111');p.rect(14,11,2,1,R);
+    p.dot(7,12,R);p.dot(8,11,'#ff8090');for(let i=0;i<3;i++)p.dot(4,9+i*3,Ml);
+    return c}
   if(type==='dog'){
     p.line(5,12,1,10,C.bodyD,2);
     p.ell(11,12,6.5,3.6,C.bodyD);p.ell(11.5,11.6,5.8,2.9,C.body);
@@ -231,12 +241,23 @@ function weaponSprite(id){return spr('w'+id,()=>{let c,p;
   return c})}
 
 // ---------- car (facing +x) ----------
-function carSprite(){return spr('car',()=>{const c=mk(46,24),p=P(c);
-  p.rect(5,0,7,3,'#0d0b12');p.rect(32,0,7,3,'#0d0b12');p.rect(5,21,7,3,'#0d0b12');p.rect(32,21,7,3,'#0d0b12');
-  p.rect(2,2,42,20,'#1c0b30');p.rect(3,3,40,18,'#2d1150');
-  p.rect(12,4,18,16,'#3b1a66');p.rect(27,4,5,16,'#0b3a4a');p.rect(9,5,4,14,'#0b3a4a');p.dot(29,6,'#7ff');p.dot(28,7,'#7ff');
-  p.rect(3,11,40,1,PAL.pink);p.rect(3,3,40,1,shade('#2d1150',.25));
-  p.rect(43,4,1,4,PAL.yellow);p.rect(43,16,1,4,PAL.yellow);p.rect(2,4,1,3,PAL.red);p.rect(2,17,1,3,PAL.red);
+function missileSprite(){return spr('missile',()=>{const c=mk(7,3),p=P(c);p.rect(0,0,6,3,'#8d95a3');p.rect(5,1,2,1,PAL.red);p.rect(0,0,1,3,PAL.orange);return c})}
+// car models (facing +x, 46x24, centre 23,12) — model, paint and neon come from the garage
+const CAR_MODELS={coupe:'COUPE',muscle:'MUSCLE',van:'VAN'};
+function carSprite(model,paint,neon){const S=typeof STYLE!=='undefined'?STYLE:{};model=model||S.car||'coupe';paint=paint||S.paint||'#2d1150';neon=neon||S.neon||PAL.pink;
+  return spr('car'+model+paint+neon,()=>{const c=mk(46,24),p=P(c),dk=shade(paint,-.4),lt=shade(paint,.25),gl='#0b3a4a',T='#0d0b12';
+  const wheels=xs=>{for(const x of xs){p.rect(x,0,7,3,T);p.rect(x,21,7,3,T)}};
+  if(model==='van'){wheels([5,33]);p.rect(1,2,44,20,dk);p.rect(2,3,42,18,paint);p.rect(4,4,30,16,lt);p.rect(4,4,30,1,shade(paint,.4));
+    p.rect(35,4,5,16,gl);p.dot(37,6,'#7ff');p.rect(4,11,30,1,dk);p.rect(2,20,42,1,neon);p.rect(2,3,42,1,neon);
+    p.rect(44,4,1,4,PAL.yellow);p.rect(44,16,1,4,PAL.yellow);p.rect(1,4,1,4,PAL.red);p.rect(1,16,1,4,PAL.red)}
+  else if(model==='muscle'){wheels([4,33]);p.rect(1,2,44,20,dk);p.rect(2,3,42,18,paint);
+    p.rect(8,5,13,14,lt);p.rect(19,5,5,14,gl);p.rect(6,6,3,12,gl);p.dot(21,7,'#7ff');
+    p.rect(2,9,43,2,neon);p.rect(2,13,43,2,neon);p.rect(26,8,12,8,shade(paint,-.15));p.rect(30,10,4,4,T);
+    p.rect(1,3,2,18,shade(paint,-.6));p.rect(44,4,1,4,PAL.yellow);p.rect(44,16,1,4,PAL.yellow);p.rect(1,5,1,3,PAL.red);p.rect(1,16,1,3,PAL.red)}
+  else{wheels([5,32]);p.rect(2,2,42,20,dk);p.rect(3,3,40,18,paint);
+    p.rect(12,4,18,16,lt);p.rect(27,4,5,16,gl);p.rect(9,5,4,14,gl);p.dot(29,6,'#7ff');p.dot(28,7,'#7ff');
+    p.rect(3,11,40,1,neon);p.rect(3,3,40,1,shade(paint,.25));
+    p.rect(43,4,1,4,PAL.yellow);p.rect(43,16,1,4,PAL.yellow);p.rect(2,4,1,3,PAL.red);p.rect(2,17,1,3,PAL.red)}
   return c})}
 
 // ---------- implant icons 16x16 ----------
@@ -275,7 +296,9 @@ function arrowSprite(col){return spr('arr'+col,()=>{const c=mk(8,9),p=P(c);for(l
 function doorSprite(len){return spr('door'+len,()=>{const c=mk(len,3),p=P(c);p.rect(0,0,len,3,'#2b1d40');p.rect(0,0,len,1,PAL.violet);p.dot(len-3,1,PAL.yellow);p.rect(0,0,2,3,PAL.steel[3]);return c})}
 
 // cyberdeck + quickhack icons 16x16
-function deckIcon(id){const c=mk(16,16),p=P(c),col={paraline:PAL.cyan,overclock:PAL.yellow,blackice:PAL.violet}[id];
+function deckIcon(id){const c=mk(16,16),p=P(c),col={paraline:PAL.cyan,overclock:PAL.yellow,blackice:PAL.violet,tempest:PAL.red}[id];
+  if(id==='tempest'){p.rect(1,3,14,10,'#2a0a12');p.rect(2,4,12,6,'#14040a');p.line(9,4,6,7,PAL.red);p.line(6,7,9,7,PAL.red);p.line(9,7,6,10,PAL.red);
+    p.rect(2,11,12,1,PAL.red);p.dot(13,4,'#fff');p.rect(1,2,14,1,PAL.red);return c}
   p.rect(1,3,14,10,'#14202a');p.rect(2,4,12,6,'#062028');p.rect(3,5,10,4,shade(col,-.55));
   for(let i=0;i<5;i++)p.rect(3+i*2,6+(i%2),1,2,col);p.rect(2,11,12,1,col);p.dot(13,4,PAL.red);
   if(id==='blackice'){p.rect(1,2,14,1,col);p.rect(1,13,14,1,col)}if(id==='overclock'){p.line(10,1,8,5,PAL.yellow);p.line(8,5,11,5,PAL.yellow)}
@@ -292,6 +315,7 @@ function hackIcon(id){return spr('h'+id,()=>{const c=mk(16,16),p=P(c),C=PAL.cyan
     case 'lockdown':p.rect(4,7,8,7,C);p.rect(5,3,1,4,C);p.rect(10,3,1,4,C);p.rect(5,2,6,1,C);p.rect(7,9,2,3,'#062028');break;
     case 'overload':p.ell(8,8,6,6,PAL.yellow);p.ell(8,8,3,3,'#fff');for(const[a,b]of[[0,-7],[7,0],[0,7],[-7,0]])p.dot(8+a,8+b,PAL.yellow);break;
     case 'detonate':p.ell(8,9,5,5,'#2a2a2a');p.line(11,4,14,1,PAL.orange);p.dot(14,1,PAL.yellow);p.dot(15,0,'#fff');p.dot(6,7,'#888');break;
+    case 'storm':for(const[x0,y0,x1,y1]of[[8,0,5,6],[5,6,10,7],[10,7,6,15],[10,7,15,11],[5,6,1,10]])p.line(x0,y0,x1,y1,PAL.red,x0===8?2:1);p.dot(8,0,'#fff');p.dot(6,15,'#ffb0b0');break;
     case 'ping':p.ell(8,8,1.5,1.5,C);for(const r of[4,7])for(let a=0;a<6.28;a+=.35)p.dot(8+Math.cos(a)*r,8+Math.sin(a)*r,C);break;
   }
   return c})}
