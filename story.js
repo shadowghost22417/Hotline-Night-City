@@ -9,6 +9,8 @@ const CALLERS={
   marlo:{name:'MARLO',col:'#b14aed'},
   ito:{name:'ITO',col:'#7dff6a'},
   antagonist:{name:'ANTAGONIST',col:'#ff2340'},
+  vexdead:{name:'VEX',col:'#ff2a6d',pt:'vexdead',ghost:true},   // hallucination: Vex as she will look
+  itoglitch:{name:'ITO',col:'#7dff6a',pt:'antagonist',ghost:true}, // hallucination: Ito wearing his face
 };
 // pre: apartment before the job · clear[floor]: call when that floor is cleared · enter[floor]: call when you reach it
 // post: in the car afterwards · after: the story walk that follows (once) · psy: how bad the cyberpsychosis is on this job
@@ -84,12 +86,13 @@ const PROG={unlocked:1,best:{},grade:{},deck:false,eddies:0,owned:START_OWNED.sl
 // ---------- portraits (56x52, facing the camera) ----------
 function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;const key='pt'+who+mouth+blink+(who==='you'?STYLE.jacket+STYLE.hair+STYLE.visor:'');
   return spr(key,()=>{const c=mk(56,52),p=P(c);c.noOutline=true;
-  const bg={ito:['#071a0c','#0c2412'],antagonist:['#14050a','#1e080e'],vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
+  const bg={vexdead:['#1a0708','#230a0c'],ito:['#071a0c','#0c2412'],antagonist:['#14050a','#1e080e'],vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
   p.rect(0,0,56,52,bg[0]);for(let y=0;y<52;y+=4)p.rect(0,y,56,1,bg[1]);
-  if(who==='vex'){
-    p.ell(28,52,22,14,'#1b1622');p.ell(28,52,18,11,'#2a2232');p.rect(24,34,8,8,'#c99273');
-    p.ell(28,24,13,15,'#141018');p.ell(28,25,9.5,11,'#c99273');
-    p.rect(19,18,19,6,'#0b0810');p.rect(20,20,17,2,blink?'#5a1030':PAL.pink);p.dot(23,20,'#ffd0e0');
+  if(who==='vex'||who==='vexdead'){const dead=who==='vexdead',sk=dead?'#a8a0a4':'#c99273';
+    p.ell(28,52,22,14,'#1b1622');p.ell(28,52,18,11,'#2a2232');p.rect(24,34,8,8,sk);if(dead){p.rect(24,36,8,2,'#5a0a14');p.dot(26,38,'#8a1020');p.dot(30,37,'#8a1020')}
+    p.ell(28,24,13,15,'#141018');p.ell(28,25,9.5,11,sk);
+    p.rect(19,18,19,6,'#0b0810');p.rect(20,20,17,2,dead?'#2a1018':blink?'#5a1030':PAL.pink);if(!dead)p.dot(23,20,'#ffd0e0');
+    if(dead){p.line(22,24,20,30,'#7a0a18');p.line(34,22,36,29,'#7a0a18');p.dot(28,17,'#7a0a18')}
     p.rect(20,28,17,9,'#22202a');p.rect(20,28,17,1,'#3a3644');
     const bars=[[1,1,1],[1,3,1],[2,4,2]][mouth];for(let i=0;i<5;i++){const h=bars[i%3];p.rect(22+i*3,32-h,2,h*2,PAL.pink)}
     p.rect(15,30,3,6,PAL.steel[3]);p.dot(16,31,PAL.cyan);
