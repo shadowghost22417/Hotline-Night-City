@@ -139,9 +139,30 @@ function finishRun(){
 function pause(){if(G.state!=='play')return;endScan();G.state='paused';UI.show('pause');IN.reset()}
 function resume(){G.state='play';UI.show(null);UI.hud(true)}
 
+// ---------- test mode (settings): god mode, floor skip, no phantoms, sound test ----------
+const TEST={god:false,noPhantoms:false,
+  load(){try{Object.assign(this,JSON.parse(localStorage.getItem('hnc_test'))||{})}catch(_){}},
+  save(){try{localStorage.setItem('hnc_test',JSON.stringify({god:this.god,noPhantoms:this.noPhantoms}))}catch(_){}}};
+TEST.load();
+// skip the floor you're on: everyone drops (no points), then the next floor up, or the car once all are done
+function skipFloor(){if(!G.floors||G.walk||G.fade)return;
+  for(const e of G.enemies)if(!e.dead){e.dead=true;e.state='dead';e.held=false}
+  G.cleared=true;G.secOff=true;const n=G.floors.length,p=G.player;
+  if(!p.alive){p.alive=true;p.inv=1}
+  resume();
+  const up=G.floors.findIndex((F,i)=>i!==G.fi&&!F.cleared);
+  if(up>=0)goFloor(up);else{G.state='play';finishRun()}}
+// ---------- music director: which track fits right now ----------
+function musicDirector(){const s=G.state,inJob=!G.walk&&G.enemies&&(s==='play'||s==='dead'||s==='paused'||s==='breach'||s==='talk');
+  let tr='menu',psy=0,muf=16000;
+  if(inJob){tr=G.enemies.some(e=>e.type==='boss'&&!e.dead)?'boss':G.cleared?'clear':'fight';psy=G.psy||0}
+  else if(G.walk&&(s==='play'||s==='talk'))psy=(G.psy||0)*.6;
+  if(s==='dead')muf=700;else if(s==='paused')muf=1100;else if(s==='talk'&&!G.walk)muf=1800;
+  SFX.music(tr);SFX.psy(psy);SFX.muffle(muf)}
+
 // ---------- update ----------
 function update(dt){
-  G.t+=dt;
+  G.t+=dt;musicDirector();
   if(G.state==='play'||G.state==='dead'){
     if(IN.take('pause')&&G.state==='play'){if(G.scan){endScan();return}pause();return}
     if(G.walk){IN.take('hack');IN.take('rst')}

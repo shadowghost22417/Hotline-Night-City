@@ -318,6 +318,7 @@ function execAnim(p,o){
 function hurtPlayer(kind,ang){
   const p=G.player;if(!p.alive)return'miss';
   if(p.inv>0||p.dashT>0)return'inv';
+  if(TEST.god){p.inv=.4;GORE.spark(p.x,p.y,16,PAL.yellow,120);G.popups.push({x:p.x,y:p.y-12,text:'GOD',t:.6,col:PAL.yellow});SFX.play('plate');return'inv'}
   if(ang!==undefined)G.hurt.push({a:ang+Math.PI,t:1});   // damage direction indicator
   if(p.plates>0){p.plates--;p.inv=.8;GORE.spark(p.x,p.y,28,PAL.cyan,170);SFX.play('plate');G.flash=.3;G.flashCol='#05d9e8';G.shake+=5;UI.msg('PLATING SHATTERED',1);return'plate'}
   killPlayer(kind,ang);return'dead'}
@@ -497,7 +498,7 @@ function updateEnemies(dt){
           const reach=e.r+p.r+(e.type==='dog'?5:8);
           if(e.windup>0){e.windup-=dt;
             if(e.windup<=0){e.swingT=.15;e.swingDir*=-1;e.atkCd=.55;SFX.play(e.type==='dog'?'bite':'swing');
-              if(d<reach+4&&angDiff(e.a,ap)<1.3){if(e.phantom)PSY.hit(ap);else hurtPlayer(e.type==='dog'?'bite':'blunt',ap)}}}
+              if(d<reach+4&&angDiff(e.a,ap)<1.3){if(e.phantom){PSY.hit(ap);PSY.vanish(e,true)}else hurtPlayer(e.type==='dog'?'bite':'blunt',ap)}}}
           else if(d<reach&&e.atkCd<=0)e.windup=e.type==='dog'?.13:.24;
           else if(d>=reach-2){vx=Math.cos(ap)*T.chase;vy=Math.sin(ap)*T.chase}
         }
@@ -674,6 +675,9 @@ function drawEntities(ctx){
       drawChar(ctx,e,e.type,pose,null,enemyAnim(e,pose,W));e.y-=bob;continue}
     // red ground marker under every living enemy: readable in a crowd
     if(e.type!=='boss'){const r=e.type==='dog'?5:6;ctx.drawImage(ringSprite(r,e.state==='alert'?'#ff2a50':'rgba(255,42,80,.6)'),Math.round(e.x)-r-1,Math.round(e.y)-r-1)}
+    // a phantom's tell: every few seconds it tears into cyan scanlines for two frames
+    if(e.phantom){e.flk=(e.flk??rnd(2,4))-1/60;if(e.flk<0){if(e.flk<-.07)e.flk=rnd(2,4);ctx.globalAlpha=.45;drawChar(ctx,e,e.type,pose,e.weapon&&e.weapon.id,enemyAnim(e,pose,W));ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(5,217,232,.7)';for(let y=-8;y<8;y+=2)ctx.fillRect(Math.round(e.x-8+rnd(-2,2)),Math.round(e.y+y),16,1);continue}}
     drawChar(ctx,e,e.type,pose,e.weapon&&e.weapon.id,enemyAnim(e,pose,W));
     if(e.stun>0&&e.armor===0){ctx.fillStyle=PAL.yellow;ctx.fillRect(Math.round(e.x)-1,Math.round(e.y)-10,2,2)}
     if(e.type==='boss'){drawBossHud(ctx,e);drawBossTele(ctx,e)}

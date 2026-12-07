@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 
@@ -61,7 +61,7 @@
 <div id="missions" class="screen hidden">
   <h2 class="neon">PICK A JOB</h2>
   <div id="msList"></div>
-  <div class="row"><button id="bMsBack" class="small">BACK</button><button id="bStyle" class="small">STYLE &amp; GARAGE</button><button id="bShop" class="small hidden">ITO PARTS</button><button id="bSkills" class="small">SKILLS</button></div>
+  <div class="row"><button id="bMsBack" class="small">BACK</button><button id="bStyle" class="small">STYLE &amp; GARAGE</button><button id="bShop" class="small hidden">ITO PARTS</button><button id="bSkills" class="small">SKILLS</button><button id="bMsTest" class="small">TEST MODE</button></div>
 </div>
 
 <!-- character & car customization -->
@@ -124,6 +124,26 @@
   <button id="bSkBack" class="small">BACK</button>
 </div>
 
+<!-- test mode -->
+<div id="test" class="screen hidden">
+  <h2 class="neon">TEST MODE</h2>
+  <div class="tsBody scroll">
+    <section class="tsCol"><h3>CHEATS</h3>
+      <button id="tsGod" class="small">GOD MODE: OFF</button>
+      <button id="tsPh" class="small">PHANTOMS: ON</button>
+      <button id="tsSkip" class="small">SKIP FLOOR &#9654;</button>
+      <button id="tsUnlock" class="small">UNLOCK ALL JOBS</button>
+      <p class="tsNote" id="tsNote"></p>
+    </section>
+    <section class="tsCol"><h3>SOUND TEST</h3>
+      <div id="tsTracks"></div>
+      <div class="tsPsy">PSYCHOSIS <input type="range" id="tsPsyR" min="0" max="100" value="0"><span id="tsPsyV">0</span></div>
+      <button id="tsGlitch" class="small">GLITCH</button> <button id="tsScare" class="small">SCARE</button>
+    </section>
+  </div>
+  <button id="bTsBack" class="big">DONE</button>
+</div>
+
 <!-- ending -->
 <div id="ending" class="screen hidden">
   <h2 class="neon">THE END?</h2>
@@ -149,6 +169,7 @@
   <button id="bPLoadout">LOADOUT</button>
   <button id="bZoom">ZOOM: CLOSE</button>
   <button id="bSound">SOUND: ON</button>
+  <button id="bPTest">TEST MODE</button>
   <button id="bPTitle">QUIT TO TITLE</button>
 </div>
 
@@ -169,26 +190,26 @@
 
 <script>
 // self-update: home-screen apps and Pages cache index.html; if a newer build exists, reload past the cache
-window.HNC_VER='13';
+window.HNC_VER='14';
 try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(v&&v!==window.HNC_VER&&new URLSearchParams(location.search).get('u')!==v)location.replace(location.pathname+'?u='+v)}).catch(()=>{})}catch(_){}
 </script>
-<script src="pixel.js?v=13"></script>
-<script src="audio.js?v=13"></script>
-<script src="input.js?v=13"></script>
-<script src="level.js?v=13"></script>
-<script src="gore.js?v=13"></script>
-<script src="weapons.js?v=13"></script>
-<script src="skills.js?v=13"></script>
-<script src="cyberware.js?v=13"></script>
-<script src="entities.js?v=13"></script>
-<script src="hacking.js?v=13"></script>
-<script src="devices.js?v=13"></script>
-<script src="breach.js?v=13"></script>
-<script src="psycho.js?v=13"></script>
-<script src="walk.js?v=13"></script>
-<script src="story.js?v=13"></script>
-<script src="ui.js?v=13"></script>
-<script src="game.js?v=13"></script>
+<script src="pixel.js?v=14"></script>
+<script src="audio.js?v=14"></script>
+<script src="input.js?v=14"></script>
+<script src="level.js?v=14"></script>
+<script src="gore.js?v=14"></script>
+<script src="weapons.js?v=14"></script>
+<script src="skills.js?v=14"></script>
+<script src="cyberware.js?v=14"></script>
+<script src="entities.js?v=14"></script>
+<script src="hacking.js?v=14"></script>
+<script src="devices.js?v=14"></script>
+<script src="breach.js?v=14"></script>
+<script src="psycho.js?v=14"></script>
+<script src="walk.js?v=14"></script>
+<script src="story.js?v=14"></script>
+<script src="ui.js?v=14"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

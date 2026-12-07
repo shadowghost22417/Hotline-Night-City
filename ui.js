@@ -2,7 +2,7 @@
 // HOTLINE NC — menus, loadout clinic, HUD, results
 const $=id=>document.getElementById(id);
 const UI={
-  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending','skills'],
+  screens:['title','missions','style','scene','loadout','dead','pause','results','breach','shop','ending','skills','test'],
   show(id){for(const s of this.screens)$(s).classList.toggle('hidden',s!==id)},
   hud(on){$('hud').classList.toggle('hidden',!on);if(!on){$('hackBar').classList.add('hidden')}$('tbtns').classList.toggle('hidden',!on);document.body.classList.toggle('playing',on);if(!on)IN.reset()},
   init(){
@@ -37,6 +37,18 @@ const UI={
     tap('bRetry',()=>newRun());
     tap('bResLoadout',()=>this.openLoadout());
     tap('bResTitle',()=>{const S=STORY[curMission().id];if(!G.noStory&&S&&S.after&&!PROG.walks[S.after])WALK.start(S.after,()=>this.openMissions());else this.openMissions()});
+    tap('bMsTest',()=>this.openTest('missions'));tap('bPTest',()=>this.openTest('pause'));
+    tap('tsGod',()=>{TEST.god=!TEST.god;TEST.save();this.testLabels()});
+    tap('tsPh',()=>{TEST.noPhantoms=!TEST.noPhantoms;TEST.save();this.testLabels()});
+    tap('tsSkip',()=>{if(this._tsFrom!=='pause')return;this.closeTest(true);skipFloor()});
+    tap('tsUnlock',()=>{PROG.unlocked=MISSIONS.length;PROG.save();$('tsNote').textContent='ALL JOBS UNLOCKED'});
+    tap('tsGlitch',()=>SFX.musGlitch());tap('tsScare',()=>SFX.play('scare'));
+    const sel=n=>{SFX.force(n);document.querySelectorAll('#tsTracks button').forEach(b=>b.classList.toggle('on',b.dataset.t===n))};
+    for(const n of['menu','fight','clear','boss']){const b=document.createElement('button');b.className='small';b.dataset.t=n;b.textContent=n.toUpperCase();
+      b.addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.startMusic();SFX.play('click');sel(n)});$('tsTracks').appendChild(b)}
+    $('tsPsyR').addEventListener('input',e=>{const v=e.target.value/100;$('tsPsyV').textContent=v.toFixed(2);SFX.forcePsy(v)});
+    tap('bTsBack',()=>this.closeTest());
+    this.testLabels();
     tap('bSkills',()=>this.openSkills());tap('bSkBack',()=>this.openMissions());
     document.querySelectorAll('#shTabs button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();SFX.init();SFX.play('click');this._shTab=b.dataset.t;$('shInfo').innerHTML='';this.buildShop()}));
     tap('bShop',()=>this.openShop(()=>this.openMissions()));tap('bShopLeave',()=>{const f=this._shopClose;this._shopClose=null;if(f)f()});
@@ -91,6 +103,15 @@ const UI={
         else{SFX.play('deny');b.classList.remove('deny');void b.offsetWidth;b.classList.add('deny')}});
       L.appendChild(b)}
     if(!$('shInfo').innerHTML)$('shInfo').innerHTML='<b>ITO</b><br>"Cash first. Questions never."'},
+  // test mode: cheats + a sound test where every track can be forced (psychosis slider bends it)
+  openTest(from){this._tsFrom=from;this._tsState=G.state;G.state='test';this.hud(false);this.show('test');SFX.init();SFX.startMusic();
+    $('tsSkip').disabled=from!=='pause'||!!G.walk;$('tsNote').textContent=from==='pause'?(G.walk?'NO FLOOR SKIP ON A STORY WALK':''):'SKIP FLOOR WORKS FROM THE PAUSE MENU IN A JOB';
+    $('tsPsyR').value=0;$('tsPsyV').textContent='0';this.testLabels()},
+  closeTest(silent){SFX.force(null);SFX.forcePsy(null);document.querySelectorAll('#tsTracks button').forEach(b=>b.classList.remove('on'));
+    if(this._tsFrom==='pause'){G.state='paused';if(!silent)this.show('pause')}else this.openMissions()},
+  testLabels(){$('tsGod').textContent='GOD MODE: '+(TEST.god?'ON':'OFF');$('tsGod').classList.toggle('on',TEST.god);
+    $('tsPh').textContent='PHANTOMS: '+(TEST.noPhantoms?'OFF':'ON');$('tsPh').classList.toggle('on',TEST.noPhantoms);
+    document.body.classList.toggle('testmode',TEST.god||TEST.noPhantoms)},
   openSkills(){G.state='skills';this.hud(false);this.show('skills');$('skInfo').innerHTML='<b>SKILL POINTS</b><br>Earned from job grades (F/D 1 · C/B 2 · A 3 · A+ 4) and story walks. Unlock each branch top to bottom.';this.buildSkills()},
   buildSkills(){const T=$('skTree');T.innerHTML='';$('skPts').textContent=`POINTS ${spFree()} / ${spTotal()}`;
     for(const br of SKILL_TREE){const col=document.createElement('div');col.className='skCol';col.style.setProperty('--c',br.col);col.innerHTML=`<h3 style="color:${br.col}">${br.name}</h3>`;

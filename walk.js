@@ -180,7 +180,7 @@ const WALK={
   runEps(dt){const w=G.walk,p=G.player;
     for(const e of this.eps){if(e.done||(e.phase||'walk')!==w.phase)continue;
       const hit=e.xLess!==undefined?p.x<e.xLess*TS&&p.y>(e.yMore||0)*TS:Math.hypot(p.x-(e.x*TS+8),p.y-(e.y*TS+8))<e.r;
-      if(hit)e.done=this.EP[e.k](e)!==false}
+      if(hit){e.done=this.EP[e.k](e)!==false;if(e.done)SFX.musGlitch()}}
     for(const f of this.fx){if(f.t!==undefined)f.t-=dt;
       if(f.near&&Math.hypot(p.x-f.x,p.y-f.y)<f.near){f.gone=true;G.glitch=Math.max(G.glitch,.6);SFX.play('chronoEnd');if(f.say)PSY.whisper(f.say,2.4)}}
     this.fx=this.fx.filter(f=>!f.gone&&!(f.t!==undefined&&f.t<=0))},

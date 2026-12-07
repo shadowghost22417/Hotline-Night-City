@@ -7,9 +7,9 @@ const WHISPERS=["THEY'RE NOT REAL","WAKE UP","WHO'S THERE?","YOU DID THIS","KEEP
 const PSY={
   ep:null,next:12,
   // call at every floor entry: phantoms slip in among the real ones
-  floor(){if(!(G.psy>0))return;const F=G.floors&&G.floors[G.fi];if(F){if(F.psyDone)return;F.psyDone=true}const L=G.L,p=G.player;
+  floor(){if(!(G.psy>0)||TEST.noPhantoms)return;const F=G.floors&&G.floors[G.fi];if(F){if(F.psyDone)return;F.psyDone=true}const L=G.L,p=G.player;
     const real=G.enemies.filter(e=>!e.phantom&&!e.dead&&ETYPES[e.type]&&!ETYPES[e.type].boss&&!ETYPES[e.type].informant&&!e.fly);
-    const n=Math.floor(G.psy*3+Math.random()*G.psy*2);if(!real.length)return;
+    const n=G.psy>=.5?1:Math.random()<.3?1:0;   // at most one per floor: unsettling, not a choreif(!real.length)return;
     for(let k=0,tries=0;k<n&&tries<300;tries++){const tx=1+Math.floor(Math.random()*(L.w-2)),ty=1+Math.floor(Math.random()*(L.h-2)),i=ty*L.w+tx;
       if(L.grid[i]!==0||L.street[i]||L.door[i])continue;const x=tx*TS+8,y=ty*TS+8;
       if(p&&Math.hypot(x-p.x,y-p.y)<140)continue;
@@ -19,9 +19,10 @@ const PSY={
     GORE.spark(e.x,e.y,26,'#c8cdd4',120);GORE.spark(e.x,e.y,12,PAL.cyan,90);if(!quiet){SFX.play('chronoEnd');G.glitch=Math.max(G.glitch,.35)}
     G.popups.push({x:e.x,y:e.y-10,text:pick(['...','?','NOTHING']),t:.9,col:'#8d96a3'})},
   // a phantom hit you: it hurts in your head only
-  hit(ang){const p=G.player;if(!p.alive||p.inv>0)return;p.inv=.5;G.flash=.35;G.flashCol=pick(['#ff2340','#ffffff','#05d9e8']);G.glitch=.6;G.shake+=6;
-    SFX.play('plate');this.whisper(pick(WHISPERS),1.4);if(ang!==undefined)G.hurt.push({a:ang+Math.PI,t:1})},
-  whisper(t,dur){this.wh={t,dur,life:dur,x:rnd(.2,.8),y:rnd(.25,.75)}},
+  // no flash, no shake, no fake damage: just static in your head and a word that isn't yours
+  hit(ang){const p=G.player;if(!p.alive||this.hitCd>G.t)return;this.hitCd=G.t+1.5;G.glitch=Math.max(G.glitch,.35);
+    SFX.play('whisper');SFX.musGlitch();this.whisper(pick(WHISPERS),1.4)},
+  whisper(t,dur){this.wh={t,dur,life:dur,x:rnd(.2,.8),y:rnd(.25,.75)};if(G.state==='play'&&Math.random()<.5)SFX.musGlitch()},
   update(dt){if(!(G.psy>0)||G.state!=='play')return;const p=G.player;
     // once the floor is really clear, leftover phantoms fade out one by one
     if(G.cleared)for(const e of G.enemies)if(e.phantom&&!e.dead&&Math.random()<dt*.8)this.vanish(e,true);
