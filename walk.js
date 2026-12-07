@@ -53,8 +53,8 @@ const WALKS={
       ['vex','Listen. Kessler Biotech. Somebody inside wants to talk to you. A doctor. Hale.'],
       ['vex',"If this goes right, it's the last job. We get out. Both of us."],
       ['vexdead','Both of us.'],
-      ['you','...Your face.'],
-      ['vex',"What about my face? Hey. Look at me. Stay here."],
+      ['you','...Your face.',{dread:1}],
+      ['vex',"What about my face? Hey. Look at me. Stay here.",{zoom:1,scare:2.2}],
       ['vex',"...Why is it so quiet out front?"]],
     then:'murder',
     eps:[{k:'blood',init:true,x:17,y:3},{k:'rise',phase:'leave',x:12,y:3,r:22}]},
@@ -118,7 +118,8 @@ const WALK={
     CALL.start(w.W.talk,{block:true,noRing:true,onEnd:()=>{UI.show(null);UI.hud(true);G.state='play';this.after()}})},
   after(){const w=G.walk,then=w.W.then;
     if(then==='shop'){PROG.blockers=true;PROG.save();UI.msg('IMMUNOBLOCKERS ACQUIRED',2);setTimeout(()=>{if(G.walk===w)UI.openShop(()=>this.leave())},900)}
-    else if(then==='murder'){w.phase='murder';w.mt=0;w.step=0}
+    else if(then==='murder'){w.phase='murder';w.mt=0;w.step=0;   // the whole bar turns its head to you. Nobody blinks.
+      for(const n of this.npcs)if(n.kind!=='3'&&!n.dead){n.as=n.type;n.stareT=2.6}G.glitch=.6;PSY.whisper('EVERYONE SAW YOUR FACE',2.4)}
     else if(then==='ending')this.ending();
     else this.leave()},
   leave(){const w=G.walk;if(!w)return;G.state='play';UI.show(null);UI.hud(true);document.body.classList.add('walk');w.phase='leave';UI.msg('HEAD BACK OUT',2)},
@@ -167,7 +168,7 @@ const WALK={
         ()=>{UI.ending(f)})}}},
 
   draw(c){if(!G.walk)return;this.drawFx(c);
-    for(const n of this.npcs){if(n.dead)continue;const t=n.stareT>0?n.as:n.glitch>0&&Math.sin(G.t*50)>-.3?'merc':n.type;
+    for(const n of this.npcs){if(n.dead)continue;const t=n.stareT>0?(n.as==='informant'&&Math.sin(G.t*11)>.9?'vex':n.as):n.glitch>0&&Math.sin(G.t*50)>-.3?'merc':n.type;
       if(n.held){c.save();c.translate(Math.round(n.x),Math.round(n.y));c.rotate(n.a);const s=1+.15*(n.lift||0);c.scale(s,s);c.drawImage(charSprite(n.type,'fist','G'),-12,-12);c.restore();continue}
       drawChar(c,n,t,'fist',null,{})}
     const B=this.boss;if(B)drawChar(c,B,'boss','boss',null,{fr:B.moving&&G.walk.step===2?'D':''});
@@ -182,7 +183,7 @@ const WALK={
       const hit=e.xLess!==undefined?p.x<e.xLess*TS&&p.y>(e.yMore||0)*TS:Math.hypot(p.x-(e.x*TS+8),p.y-(e.y*TS+8))<e.r;
       if(hit){e.done=this.EP[e.k](e)!==false;if(e.done)SFX.musGlitch()}}
     for(const f of this.fx){if(f.t!==undefined)f.t-=dt;
-      if(f.near&&Math.hypot(p.x-f.x,p.y-f.y)<f.near){f.gone=true;G.glitch=Math.max(G.glitch,.6);SFX.play('chronoEnd');if(f.say)PSY.whisper(f.say,2.4)}}
+      if(f.near&&Math.hypot(p.x-f.x,p.y-f.y)<f.near){f.gone=true;G.glitch=Math.max(G.glitch,.6);SFX.play('chronoEnd');if(f.say)PSY.whisper(f.say,2.4);if(f.k==='ghost')SCARE.go('vexscare',.22)}}
     this.fx=this.fx.filter(f=>!f.gone&&!(f.t!==undefined&&f.t<=0))},
   EP:{
     // a passer-by has the dead informant's face and just stares

@@ -295,7 +295,7 @@ function renderWorld(){
     ctx.drawImage(cv,o,0);ctx.drawImage(cv,-o,Math.round(rnd(-1,1)));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   if(G.flash>0){ctx.globalAlpha=Math.min(.6,G.flash);ctx.fillStyle=G.flashCol;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
   PSY.drawScreen(ctx);WALK.drawScreen(ctx);
-  drawHurt();drawScanOverlay(ctx);drawIndicators();drawBossBar(ctx);CALL.draw(ctx,4,Math.round(H*.13));drawFade();
+  drawHurt();drawScanOverlay(ctx);drawIndicators();drawBossBar(ctx);CALL.draw(ctx,4,Math.round(H*.13));SCARE.draw(ctx);drawFade();
 }
 function render(){
   if(G.state==='play'||G.state==='dead'||G.state==='paused'||G.state==='talk'||G.state==='breach')renderWorld();

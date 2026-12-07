@@ -86,9 +86,9 @@ const PROG={unlocked:1,best:{},grade:{},deck:false,eddies:0,owned:START_OWNED.sl
 // ---------- portraits (56x52, facing the camera) ----------
 function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;const key='pt'+who+mouth+blink+(who==='you'?STYLE.jacket+STYLE.hair+STYLE.visor+STYLE.skin+STYLE.hairstyle+STYLE.eyes+STYLE.chrome+STYLE.ink:'');
   return spr(key,()=>{const c=mk(56,52),p=P(c);c.noOutline=true;
-  const bg={vexdead:['#1a0708','#230a0c'],ito:['#071a0c','#0c2412'],antagonist:['#14050a','#1e080e'],vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
+  const bg={vexscare:['#000000','#1a0204'],vexdead:['#1a0708','#230a0c'],ito:['#071a0c','#0c2412'],antagonist:['#14050a','#1e080e'],vex:['#1a0716','#230a1e'],hale:['#06161c','#0a2028'],you:['#0e0c14','#16121e'],clerk:['#141008','#1e180c'],marlo:['#160a1e','#22102c']}[who];
   p.rect(0,0,56,52,bg[0]);for(let y=0;y<52;y+=4)p.rect(0,y,56,1,bg[1]);
-  if(who==='vex'||who==='vexdead'){const dead=who==='vexdead',sk=dead?'#a8a0a4':'#c99273';
+  if(who==='vex'||who==='vexdead'||who==='vexscare'){const dead=who!=='vex',scare=who==='vexscare',sk=scare?'#d8d0cc':dead?'#a8a0a4':'#c99273';
     p.ell(28,52,22,14,'#1b1622');p.ell(28,52,18,11,'#2a2232');p.rect(24,34,8,8,sk);if(dead){p.rect(24,36,8,2,'#5a0a14');p.dot(26,38,'#8a1020');p.dot(30,37,'#8a1020')}
     p.ell(28,24,13,15,'#141018');p.ell(28,25,9.5,11,sk);
     p.rect(19,18,19,6,'#0b0810');p.rect(20,20,17,2,dead?'#2a1018':blink?'#5a1030':PAL.pink);if(!dead)p.dot(23,20,'#ffd0e0');
@@ -96,6 +96,11 @@ function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;cons
     p.rect(20,28,17,9,'#22202a');p.rect(20,28,17,1,'#3a3644');
     const bars=[[1,1,1],[1,3,1],[2,4,2]][mouth];for(let i=0;i<5;i++){const h=bars[i%3];p.rect(22+i*3,32-h,2,h*2,PAL.pink)}
     p.rect(15,30,3,6,PAL.steel[3]);p.dot(16,31,PAL.cyan);
+    if(scare){ // the visor is gone: empty sockets, the mask torn open, a mouth that is too wide
+      p.rect(19,17,19,8,sk);p.ell(23,21,3.6,3,'#000');p.ell(33,21,3.6,3,'#000');p.dot(23,21,'#ff2340');p.dot(33,21,'#ff2340');
+      p.line(22,24,21,36,'#7a0a18');p.line(34,24,35,34,'#7a0a18');p.line(23,24,23,30,'#a01020');
+      p.rect(20,28,17,10,sk);p.ell(28,34,7,6,'#000');p.ell(28,35,5,4,'#2a0006');for(let i=0;i<5;i++)p.dot(23+i*2+1,29,'#e8e0d8');
+      p.line(17,12,24,17,'#000');p.line(39,12,32,17,'#000')}
   }else if(who==='hale'){
     p.ell(28,52,22,14,'#d8dde4');p.ell(28,52,10,12,'#2a3a4a');p.line(28,40,28,52,'#9aa4b0');p.rect(24,34,8,8,'#d9a888');
     p.ell(28,24,10.5,12.5,'#d9a888');p.ell(28,15,11.5,7,'#8e939c');p.rect(17,15,4,10,'#8e939c');p.rect(35,15,4,8,'#8e939c');
@@ -154,9 +159,14 @@ function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;cons
 
 // ---------- the call box ----------
 const CALL={cur:null,
-  start(lines,o={}){this.cur={lines,i:0,ch:0,t:0,open:0,hold:0,close:0,block:!!o.block,onEnd:o.onEnd,ringT:o.noRing?0:o.block?.9:.6};if(!o.noRing)SFX.play('ring')},
-  active(){return!!this.cur},
-  update(dt){const c=this.cur;if(!c)return;c.t+=dt;
+  start(lines,o={}){this.cur={lines,i:0,ch:0,t:0,lt:0,open:0,hold:0,close:0,block:!!o.block,onEnd:o.onEnd,ringT:o.noRing?0:o.block?.9:.6};if(!o.noRing)SFX.play('ring');this.lineFx()},
+  // a line can carry effects: {dread:1} red frame, heartbeat, the music drops out · {zoom:1} slow push-in on the face
+  // · {scare:s} after s seconds a jump frame, then everything is wrong
+  lineFx(){const c=this.cur,o=c&&c.lines[c.i][2];c.lt=0;c.zoomT=undefined;c.pend=null;if(!o)return;
+    if(o.dread){c.red=true;c.hb=.3;SFX.musCut(8);SFX.play('drone')}if(o.zoom)c.zoomT=0;if(o.scare)c.pend=o.scare},
+  doScare(){const c=this.cur;c.pend=null;SCARE.go('vexscare');c.wrong=true;c.red=true;c.zoomT=undefined},
+  update(dt){const c=this.cur;if(!c)return;c.t+=dt;c.lt+=dt;if(c.zoomT!==undefined)c.zoomT+=dt;
+    if(c.pend&&c.lt>=c.pend)this.doScare();if(c.red){c.hb-=dt;if(c.hb<=0){c.hb=.95;SFX.play('heartbeat')}}
     if(c.ringT>0){c.ringT-=dt;return}
     c.open=Math.min(1,c.open+dt*5);
     if(c.close>0){c.close-=dt;if(c.close<=0){const f=c.onEnd;this.cur=null;if(f)f()}return}
@@ -165,32 +175,47 @@ const CALL={cur:null,
       if(b!==a&&b%2===0&&txt[b-1]!==' ')SFX.play('beep')}
     else{c.hold+=dt;if(!c.block&&c.hold>1.4+txt.length*.025)this.next()}},
   tap(){const c=this.cur;if(!c||c.ringT>0||c.close>0)return;if(c.ch<c.lines[c.i][1].length){c.ch=1e9;return}SFX.play('click');this.next()},
-  next(){const c=this.cur;if(c.i+1>=c.lines.length){c.close=.25;return}c.i++;c.ch=0;c.hold=0},
+  next(){const c=this.cur;if(c.i+1>=c.lines.length){c.close=.25;return}c.i++;c.ch=0;c.hold=0;this.lineFx()},
   skip(){const c=this.cur;if(!c)return;c.ringT=0;c.ch=1e9;c.i=c.lines.length-1;c.close=.2},
   draw(ctx,x,y){const c=this.cur;if(!c)return;
     if(c.ringT>0){const on=Math.sin(c.t*18)>0;ctx.fillStyle='rgba(7,4,13,.9)';ctx.fillRect(x,y,64,13);
       ctx.fillStyle=on?PAL.yellow:'#6b5a8a';ctx.fillRect(x,y,64,1);ctx.fillRect(x,y+12,64,1);
       drawText(ctx,'INCOMING',x+32,y+4,on?PAL.yellow:'#ffffff',1);return}
-    const [who,txt]=c.lines[c.i],C=CALLERS[who],k=c.close>0?c.close/.25:c.open,h=Math.max(2,Math.round(72*k)),cy=y+Math.round((72-h)/2);
+    const [who,txt]=c.lines[c.i],C=CALLERS[who],col=c.red?PAL.red:C.col,k=c.close>0?c.close/.25:c.open,h=Math.max(2,Math.round(72*k)),cy=y+Math.round((72-h)/2);
     const speaking=c.ch<txt.length,mouth=speaking?[0,1,2,1][Math.floor(c.t*12)%4]:0,blink=(c.t%3.1)<.12?1:0;
     // frame with stepped corners
     ctx.fillStyle='rgba(7,4,13,.92)';ctx.fillRect(x+1,cy,62,h);ctx.fillRect(x,cy+1,64,h-2);
-    if(h>20){const img=portrait(who,mouth,blink),gl=k<1||Math.random()<(C.ghost?.45:.03);
-      for(let r=0;r<52;r+=4){const off=gl?Math.round(rnd(-4,4)):0;ctx.drawImage(img,0,r,56,4,x+4+off,y+4+r,56,4)}
+    // after the scare Vex is wrong: her eyes stay shut while she talks, and for a frame now and then she is the other one
+    const pw=c.wrong&&who==='vex'&&(c.t%2.3)<.09?'vexdead':who,bl=c.wrong&&who==='vex'?1:blink;
+    if(h>20){const img=portrait(pw,mouth,bl),gl=k<1||Math.random()<(C.ghost||c.wrong?.45:.03);
+      if(c.zoomT!==undefined){const s=1+Math.min(.8,c.zoomT*.14),dw=56*s,dh=52*s;ctx.save();ctx.beginPath();ctx.rect(x+4,y+4,56,52);ctx.clip();
+        ctx.drawImage(img,Math.round(x+32-dw/2+(gl?rnd(-2,2):0)),Math.round(y+4+22-dh*22/52),Math.round(dw),Math.round(dh));ctx.restore()}
+      else for(let r=0;r<52;r+=4){const off=gl?Math.round(rnd(-4,4)):0;ctx.drawImage(img,0,r,56,4,x+4+off,y+4+r,56,4)}
+      if(c.red){ctx.fillStyle='rgba(255,20,40,.14)';ctx.fillRect(x+4,y+4,56,52)}
       if(((C.pt||who)==='antagonist')&&!blink){const sx=Math.round(19+(Math.sin(c.t*3)+1)/2*17);ctx.fillStyle='#ffe0e6';ctx.fillRect(x+4+sx,y+4+21,2,1)}
       ctx.fillStyle='rgba(0,0,0,.22)';for(let r=0;r<52;r+=2)ctx.fillRect(x+4,y+4+r,56,1);
       ctx.fillStyle=C.col;ctx.globalAlpha=.08;ctx.fillRect(x+4,y+4,56,52);ctx.globalAlpha=1;
-      drawText(ctx,C.name,x+4,y+60,C.col,1,'l');
+      drawText(ctx,C.name,x+4,y+60,col,1,'l');
       ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x+39,y+5,20,7);if(Math.sin(c.t*6)>-.3){ctx.fillStyle=PAL.red;ctx.fillRect(x+40,y+7,3,3)}drawText(ctx,'LIVE',x+45,y+6,'#ffffff',1,'l')}
-    ctx.fillStyle=C.col;ctx.fillRect(x+2,cy,60,1);ctx.fillRect(x+2,cy+h-1,60,1);ctx.fillRect(x,cy+2,1,h-4);ctx.fillRect(x+63,cy+2,1,h-4);
+    ctx.fillStyle=col;ctx.fillRect(x+2,cy,60,1);ctx.fillRect(x+2,cy+h-1,60,1);ctx.fillRect(x,cy+2,1,h-4);ctx.fillRect(x+63,cy+2,1,h-4);
     ctx.fillRect(x+1,cy+1,1,1);ctx.fillRect(x+62,cy+1,1,1);ctx.fillRect(x+1,cy+h-2,1,1);ctx.fillRect(x+62,cy+h-2,1,1);
     if(k<1)return;
     // subtitles
     const sx=x+68,sw=Math.min(W-sx-4,200),maxc=Math.floor((sw-8)/4),lines=wrapText(txt.toUpperCase(),maxc);
-    const bh=lines.length*7+9;ctx.fillStyle='rgba(7,4,13,.88)';ctx.fillRect(sx,y,sw,bh);ctx.fillStyle=C.col;ctx.fillRect(sx,y,2,bh);
+    const bh=lines.length*7+9;ctx.fillStyle='rgba(7,4,13,.88)';ctx.fillRect(sx,y,sw,bh);ctx.fillStyle=col;ctx.fillRect(sx,y,2,bh);
     let left=Math.floor(Math.min(c.ch,txt.length));
-    lines.forEach((ln,i)=>{if(left<=0)return;drawText(ctx,ln.slice(0,left),sx+6,y+5+i*7,'#ffffff',1,'l');left-=ln.length+1});
+    lines.forEach((ln,i)=>{if(left<=0)return;let tx=ln.slice(0,left);if(c.wrong)tx=tx.replace(/[A-Z]/g,ch=>Math.random()<.05?pick(['#','%','?','/','X']):ch);
+      drawText(ctx,tx,sx+6,y+5+i*7,c.wrong&&Math.random()<.1?PAL.red:'#ffffff',1,'l');left-=ln.length+1});
     if(!speaking&&c.block&&Math.sin(c.t*8)>0)drawText(ctx,'>',sx+sw-6,y+bh-7,PAL.yellow,1)}};
+// a jump frame: her face, full screen, torn into scanlines, for a quarter of a second
+const SCARE={t:0,who:'vexscare',
+  go(who,dur=.3){this.t=dur;this.who=who||'vexscare';SFX.play('scare');SFX.musGlitch();G.flash=.5;G.flashCol='#ffffff';G.shake+=10;G.glitch=.9;
+    if(navigator.vibrate)try{navigator.vibrate([60,40,140])}catch(_){}},
+  draw(ctx){if(this.t<=0)return;this.t-=1/60;const img=portrait(this.who,2,0),s=Math.ceil(H/52*1.2),w=56*s,h=52*s;
+    ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+    for(let r=0;r<52;r+=2){const off=Math.round(rnd(-12,12));ctx.drawImage(img,0,r,56,2,Math.round(W/2-w/2+off),Math.round(H/2-h/2+r*s),w,2*s)}
+    ctx.globalCompositeOperation='multiply';ctx.fillStyle='#ff5060';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='rgba(0,0,0,.4)';for(let y=0;y<H;y+=3)ctx.fillRect(0,y,W,1)}};
 function wrapText(t,n){const out=[];let cur='';for(const w of t.split(' ')){if(cur&&(cur+' '+w).length>n){out.push(cur);cur=w}else cur=cur?cur+' '+w:w}if(cur)out.push(cur);return out}
 
 // ---------- scenes: apartment before, car after ----------
@@ -201,7 +226,7 @@ const SCENE={kind:null,t:0,
   end(fn){this.kind=null;CALL.cur=null;if(fn)fn()},
   update(dt){this.t+=dt;CALL.update(dt);if(IN.take('imp')||IN.take('exe'))CALL.tap()},
   draw(){if(this.kind==='car')drawCarScene(this.t);else drawApartment(this.t);
-    CALL.draw(ctx,6,6);
+    CALL.draw(ctx,6,6);SCARE.draw(ctx);
     const M=curMission();drawText(ctx,M.name,W-6,H-12,PAL.pink,1,'r');drawText(ctx,this.kind==='car'?'AFTER THE JOB':'BEFORE THE JOB',W-6,H-20,'#6b5a8a',1,'r')}};
 
 function drawRain(t,n,len){ctx.fillStyle='rgba(170,190,255,.28)';for(let i=0;i<n;i++){const x=(i*53.7+t*40)%W,y=(i*97.3+t*300)%H;ctx.fillRect(Math.round(x),Math.round(y),1,len)}}
