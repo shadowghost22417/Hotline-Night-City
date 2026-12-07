@@ -170,7 +170,7 @@ const WALK={
     for(const n of this.npcs){if(n.dead)continue;const t=n.stareT>0?n.as:n.glitch>0&&Math.sin(G.t*50)>-.3?'merc':n.type;
       if(n.held){c.save();c.translate(Math.round(n.x),Math.round(n.y));c.rotate(n.a);const s=1+.15*(n.lift||0);c.scale(s,s);c.drawImage(charSprite(n.type,'fist','G'),-12,-12);c.restore();continue}
       drawChar(c,n,t,'fist',null,{})}
-    const B=this.boss;if(B)drawChar(c,B,'boss','boss',null,{sc:1.45});
+    const B=this.boss;if(B)drawChar(c,B,'boss','boss',null,{fr:B.moving&&G.walk.step===2?'D':''});
     const L=G.L,w=G.walk;if(w.phase==='walk'&&L.goal){const b=Math.round(Math.sin(G.t*5)*2);drawText(c,'v',L.goal.x,L.goal.y-16+b,PAL.yellow,1)}
     if(w.phase==='leave'){const b=Math.round(Math.sin(G.t*5)*2);drawText(c,'EXIT',L.start.x,L.start.y-14+b,PAL.yellow,1)}},
   drawScreen(ctx){const w=G.walk;if(!w)return;

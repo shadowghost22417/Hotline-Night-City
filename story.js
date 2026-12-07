@@ -134,11 +134,15 @@ function portrait(who,mouth,blink){who=(CALLERS[who]&&CALLERS[who].pt)||who;cons
     p.ell(28,25,10,12,'#b98763');p.ell(30,14,10,6,'#3a2a20');p.rect(18,13,5,6,'#5a4a40');
     p.ell(22,23,3,2.5,blink?'#6a4a3a':'#1a1210');p.rect(31,20,8,6,'#0a2a12');p.rect(31,20,8,1,PAL.lime||'#7dff6a');if(!blink)p.dot(35,23,'#7dff6a');
     p.rect(24,31,9,1,'#6a3a2a');if(mouth)p.rect(25,32,7,mouth,'#2a0a0a');p.line(36,30,42,40,'#9aa4b0');
-  }else if(who==='antagonist'){ // chrome skull plate, one red optic, no mouth that moves
-    p.ell(28,52,24,15,'#1d1d26');p.rect(10,40,12,8,'#5a606c');p.rect(34,40,12,8,'#5a606c');p.rect(23,34,10,8,'#2b2f38');
-    p.ell(28,23,11,13,'#8d95a3');p.ell(28,21,9,10,'#aeb6c2');p.rect(18,20,20,6,'#0b0b10');
-    p.ell(33,23,2.6,2.2,PAL.red);if(!blink)p.dot(33,23,'#ffd0d0');p.rect(22,23,5,1,'#3a3a44');
-    for(let i=0;i<5;i++)p.rect(22+i*3,30,2,3+((mouth&&i%2)?1:0),'#2b2f38');p.line(18,12,24,17,'#5a606c');p.line(38,12,32,17,'#5a606c');
+  }else if(who==='antagonist'){ // full borg: matte carbon helmet, red seams, a visor slit, a grille that glows when he speaks
+    const K='#08090c',B='#14161c',B2='#1f222b',E='#3d4250',Rd=PAL.red;
+    p.ell(28,52,27,16,K);p.ell(28,52,24,13,B);p.line(6,46,18,40,Rd);p.line(50,46,38,40,Rd);p.rect(10,44,6,2,E);p.rect(40,44,6,2,E);
+    for(const x of[22,26,30,34]){p.rect(x-1,33,3,9,K);p.rect(x,34,1,7,E)}
+    p.ell(28,22,11,16,K);p.ell(28,22,10,15,B);p.ell(28,24,8,12,B2);
+    p.line(28,7,28,17,Rd);p.dot(28,7,'#ff8090');p.line(20,26,23,34,Rd);p.line(36,26,33,34,Rd);
+    p.rect(17,19,22,5,'#000');p.rect(18,21,20,1,blink?'#5a0a14':Rd);if(!blink){p.dot(24,21,'#ff8090');p.dot(32,21,'#ff8090')}
+    p.rect(22,28,12,5,mouth?['#2a0a10','#7a0a18','#c01028'][mouth]:'#0b0b10');for(let x=22;x<34;x+=2)p.rect(x,28,1,5,K);
+    p.dot(14,16,E);p.dot(42,16,E);p.line(15,12,19,15,E);p.line(41,12,37,15,E);
   }else if(who==='marlo'){ // club owner: pink mohawk, shades, gold chain
     p.ell(28,52,22,14,'#3a1450');p.ell(28,52,9,12,'#1a1020');p.rect(24,34,8,8,'#b07a58');
     p.ell(28,25,10,12,'#b07a58');p.rect(25,6,6,12,PAL.pink);p.rect(26,4,4,3,'#ff8ac0');
@@ -173,6 +177,7 @@ const CALL={cur:null,
     ctx.fillStyle='rgba(7,4,13,.92)';ctx.fillRect(x+1,cy,62,h);ctx.fillRect(x,cy+1,64,h-2);
     if(h>20){const img=portrait(who,mouth,blink),gl=k<1||Math.random()<(C.ghost?.45:.03);
       for(let r=0;r<52;r+=4){const off=gl?Math.round(rnd(-4,4)):0;ctx.drawImage(img,0,r,56,4,x+4+off,y+4+r,56,4)}
+      if(((C.pt||who)==='antagonist')&&!blink){const sx=Math.round(19+(Math.sin(c.t*3)+1)/2*17);ctx.fillStyle='#ffe0e6';ctx.fillRect(x+4+sx,y+4+21,2,1)}
       ctx.fillStyle='rgba(0,0,0,.22)';for(let r=0;r<52;r+=2)ctx.fillRect(x+4,y+4+r,56,1);
       ctx.fillStyle=C.col;ctx.globalAlpha=.08;ctx.fillRect(x+4,y+4,56,52);ctx.globalAlpha=1;
       drawText(ctx,C.name,x+4,y+60,C.col,1,'l');
