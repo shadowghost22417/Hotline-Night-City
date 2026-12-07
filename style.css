@@ -264,3 +264,13 @@ body.walk #tAttack,body.walk #tHack,body.walk #tImplant,body.walk #tThrow,body.w
 #shInfo{font-size:22px;max-width:760px;text-align:center;min-height:60px;color:#cfc6e6}
 #shInfo b{font-family:var(--px);font-size:13px;color:#7dff6a}
 #endTxt{font-size:26px;text-align:center;color:#cfc6e6;max-width:640px}
+/* test mode */
+.tsBody{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;max-height:70vh;overflow-y:auto;touch-action:pan-y}
+.tsCol{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:280px}
+.tsCol h3{font-family:var(--px);font-size:13px;color:var(--cyan)}
+.tsCol button.on{background:#ffe44d;color:#0a0612}
+#tsTracks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:360px}
+.tsPsy{font-family:var(--px);font-size:11px;color:#ff2a6d;display:flex;align-items:center;gap:10px}
+.tsPsy input{width:150px}
+.tsNote{font-family:var(--px);font-size:9px;color:#8d96a3;max-width:300px;text-align:center;line-height:1.6}
+body.testmode #hud::after{content:'TEST';position:absolute;top:6px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:10px;color:#0a0612;background:#ffe44d;padding:3px 6px}

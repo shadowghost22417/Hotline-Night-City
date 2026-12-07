@@ -83,7 +83,7 @@ function restartFloor(){
   if(G.walk)return;
   if(!G.floors||!G.ck)return newRun();
   const ck=G.ck;if(ck.keep)stashFloor();else G.floors[ck.fi]=makeFloor(ck.fi);
-  useFloor(ck.fi);PSY.floor();G.bullets=[];G.thrown=[];G.grenades=[];if(G.trails[ck.fi]&&!ck.keep){G.trails[ck.fi]=[];G.killMarks[ck.fi]=[]}
+  useFloor(ck.fi);PSY.floor();if(ck.bossHp){const b=G.enemies.find(e=>e.type==='boss');if(b)b.hp=ck.bossHp}G.bullets=[];G.thrown=[];G.grenades=[];if(G.trails[ck.fi]&&!ck.keep){G.trails[ck.fi]=[];G.killMarks[ck.fi]=[]}
   const p=G.player=newPlayer(ck.x,ck.y,ck.weapon?{...ck.weapon}:null);p.a=ck.a;p.weapon2=ck.weapon2?{...ck.weapon2}:null;p.plates=ck.plates;p.energy=ck.energy;p.ram=ck.ram;
   Object.assign(G,{score:ck.score,kills:ck.kills,killTypes:new Set(ck.killTypes),implantKills:ck.implantKills,maxCombo:ck.maxCombo});
   resetFx();G.cam.x=p.x;G.cam.y=p.y;G.fade={t:.35,mid:true};UI.show(null);UI.hud(true);floorMsg();
@@ -139,9 +139,30 @@ function finishRun(){
 function pause(){if(G.state!=='play')return;endScan();G.state='paused';UI.show('pause');IN.reset()}
 function resume(){G.state='play';UI.show(null);UI.hud(true)}
 
+// ---------- test mode (settings): god mode, floor skip, no phantoms, sound test ----------
+const TEST={god:false,noPhantoms:false,
+  load(){try{Object.assign(this,JSON.parse(localStorage.getItem('hnc_test'))||{})}catch(_){}},
+  save(){try{localStorage.setItem('hnc_test',JSON.stringify({god:this.god,noPhantoms:this.noPhantoms}))}catch(_){}}};
+TEST.load();
+// skip the floor you're on: everyone drops (no points), then the next floor up, or the car once all are done
+function skipFloor(){if(!G.floors||G.walk||G.fade)return;
+  for(const e of G.enemies)if(!e.dead){e.dead=true;e.state='dead';e.held=false}
+  G.cleared=true;G.secOff=true;const n=G.floors.length,p=G.player;
+  if(!p.alive){p.alive=true;p.inv=1}
+  resume();
+  const up=G.floors.findIndex((F,i)=>i!==G.fi&&!F.cleared);
+  if(up>=0)goFloor(up);else{G.state='play';finishRun()}}
+// ---------- music director: which track fits right now ----------
+function musicDirector(){const s=G.state,inJob=!G.walk&&G.enemies&&(s==='play'||s==='dead'||s==='paused'||s==='breach'||s==='talk');
+  let tr='menu',psy=0,muf=16000;
+  if(inJob){tr=G.enemies.some(e=>e.type==='boss'&&!e.dead)?'boss':G.cleared?'clear':'fight';psy=G.psy||0}
+  else if(G.walk&&(s==='play'||s==='talk'))psy=(G.psy||0)*.6;
+  if(s==='dead')muf=700;else if(s==='paused')muf=1100;else if(s==='talk'&&!G.walk)muf=1800;
+  SFX.music(tr);SFX.psy(psy);SFX.muffle(muf)}
+
 // ---------- update ----------
 function update(dt){
-  G.t+=dt;
+  G.t+=dt;musicDirector();
   if(G.state==='play'||G.state==='dead'){
     if(IN.take('pause')&&G.state==='play'){if(G.scan){endScan();return}pause();return}
     if(G.walk){IN.take('hack');IN.take('rst')}
@@ -274,7 +295,7 @@ function renderWorld(){
     ctx.drawImage(cv,o,0);ctx.drawImage(cv,-o,Math.round(rnd(-1,1)));ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
   if(G.flash>0){ctx.globalAlpha=Math.min(.6,G.flash);ctx.fillStyle=G.flashCol;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}
   PSY.drawScreen(ctx);WALK.drawScreen(ctx);
-  drawHurt();drawScanOverlay(ctx);drawIndicators();drawBossBar(ctx);CALL.draw(ctx,4,Math.round(H*.13));drawFade();
+  drawHurt();drawScanOverlay(ctx);drawIndicators();drawBossBar(ctx);CALL.draw(ctx,4,Math.round(H*.13));SCARE.draw(ctx);drawFade();
 }
 function render(){
   if(G.state==='play'||G.state==='dead'||G.state==='paused'||G.state==='talk'||G.state==='breach')renderWorld();

@@ -90,7 +90,7 @@ const CHAR={
   heavy:{body:'#4b5a44',bodyD:'#2b3427',head:'#1d231b',skin:'#a87a58',visor:'#ffe44d',pants:'#1a1d18',trim:'#ffe44d'},
   netrunner:{body:'#2b2f3a',bodyD:'#171a21',head:'#0f1116',skin:'#c99a7a',visor:'#05d9e8',pants:'#14161c'},
   informant:{body:'#3a3f5c',bodyD:'#22263a',head:'#1a1410',skin:'#d9a888',pants:'#15171f',trim:'#e8e0d0'},
-  boss:{body:'#1d1d26',bodyD:'#0e0e14',head:'#aeb6c2',skin:'#aeb6c2',visor:'#ff2340',pants:'#0c0c10',trim:'#ff2340'},
+  boss:{body:'#14161c',bodyD:'#08090c',head:'#1f222b',skin:'#1f222b',visor:'#ff2340',pants:'#0c0c10',trim:'#ff2340'},
   drone:{body:'#3a4150',bodyD:'#232833',head:'#2a2f3a',pants:'#111'},
   vex:{body:'#2a2232',bodyD:'#1b1622',head:'#141018',skin:'#c99273',visor:'#ff2a6d',pants:'#22202a',trim:'#ff2a6d'},
   ito:{body:'#d8dde4',bodyD:'#9aa4b0',head:'#3a2a20',skin:'#b98763',visor:'#7dff6a',pants:'#2a3a4a'},
@@ -99,21 +99,37 @@ const CHAR={
   civ3:{body:'#5a5a3a',bodyD:'#383822',head:'#141018',skin:'#8a5a3a',pants:'#1a1a1a'},
 };
 
+// THE ANTAGONIST, top-down, facing +x (48x36, pivot 17,18): matte carbon hull with red seams, hydraulic spine,
+// heat vents that glow once he's hurt, a rotary cannon built into the right shoulder, a long helmet with a visor slit.
+// fr: '' idle · S cannon firing · D charging (leaning in) · L slam (both fists up)
+function bossSprite(fr='',hot=0){return spr('boss2'+fr+hot,()=>{const c=mk(48,36),p=P(c);
+  const K='#08090c',B='#14161c',B2='#1f222b',E='#3d4250',Rd=PAL.red,Rg='#ff8090',O=PAL.orange,ln=fr==='D'?2:0,up=fr==='L';
+  for(let i=0;i<4;i++){p.rect(3+i*3-ln,16,2,4,K);p.rect(3+i*3-ln,17,2,2,E)}                          // hydraulic spine
+  for(const y of[11,23]){p.rect(5-ln,y,4,2,K);p.rect(6-ln,y,2,2,hot?O:'#3a1a1e')}                    // heat vents
+  p.ell(16-ln,18,8,12.5,K);p.ell(16-ln,17.5,7.4,11.8,'#4a5262');p.ell(16.7-ln,18.3,7,11.3,B);p.ell(17.5-ln,18,5,9,B2);                      // tapered hull
+  p.line(10-ln,10,19-ln,13,Rd);p.line(10-ln,26,19-ln,23,Rd);p.line(21-ln,15,21-ln,21,Rd);              // seams
+  p.dot(19-ln,13,Rg);p.dot(19-ln,23,Rg);
+  // left shoulder + arm (+y side)
+  p.ell(16,29,6,4.5,K);p.ell(15.6,28.6,5.4,4,'#4a5262');p.ell(16.2,29.2,5,3.6,B2);p.line(12,30,20,28,Rd);
+  if(up){p.line(17,31,13,35,K,3);p.rect(10,32,5,4,K);p.rect(11,33,3,2,E)}
+  else{p.line(19,29,27,28,K,3);p.line(20,29,26,28,E);p.rect(26,26,5,5,K);p.rect(27,27,3,3,E);p.dot(30,28,Rd)}
+  // right shoulder: the rotary cannon (-y side), muzzle at (36,5)
+  p.ell(16,7,6.5,5,K);p.ell(15.6,6.6,5.9,4.4,'#4a5262');p.ell(16.2,7.2,5.5,4,B2);p.line(12,6,20,8,Rd);
+  if(up){p.line(17,5,13,1,K,3);p.rect(10,0,5,4,K);p.rect(11,1,3,2,E)}
+  p.rect(18,3,14,5,K);p.rect(19,4,12,3,B);p.rect(19,4,12,1,E);for(let x=21;x<31;x+=3)p.dot(x,6,'#000');
+  p.rect(31,3,4,5,K);p.rect(32,4,2,3,E);p.rect(35,4,1,3,hot?O:'#5a1a10');
+  if(fr==='S'){p.rect(36,3,3,5,O);p.rect(39,4,2,3,PAL.yellow)}
+  // helmet + visor slit
+  p.ell(24+ln,18,5.5,4.2,K);p.ell(24+ln,17.6,4.9,3.7,'#5a6274');p.ell(24.6+ln,18.2,4.5,3.3,B2);p.line(20+ln,18,23+ln,18,E);
+  p.rect(26+ln,15,2,7,'#000');p.rect(27+ln,16,1,5,Rd);p.dot(27+ln,18,Rg);
+  return c})}
+
 // fr (animation frame, unarmed poses): '' idle · L left jab · R right jab · G both arms forward (grab/shove) · U fists raised back
 function charSprite(type,pose,fr=''){return spr('c'+type+pose+fr,()=>{
   const c=mk(32,24),p=P(c),C=CHAR[type];
   if(type==='drone'){
     for(const[x,y]of[[7,6],[7,18],[17,6],[17,18]]){p.line(12,12,x,y,C.bodyD,2);p.ell(x,y,3.4,3.4,'rgba(200,210,230,.35)');p.dot(x,y,PAL.steel[1])}
     p.ell(12,12,4.2,4.2,C.bodyD);p.ell(12,12,3.2,3.2,C.body);p.rect(15,11,6,2,PAL.steel[3]);p.dot(14,12,PAL.red);p.dot(11,10,PAL.cyan);return c}
-  if(type==='boss'){const M='#5a606c',Ml='#8d95a3',Md='#2b2f38',R=PAL.red;
-    p.ell(10,12,6,9,Md);p.ell(10.5,12,5,8,M);
-    p.rect(6,2,8,5,Md);p.rect(7,3,6,3,Ml);p.rect(6,17,8,5,Md);p.rect(7,18,6,3,Ml);
-    p.rect(12,2,12,4,Md);p.rect(13,3,11,2,M);p.rect(22,2,3,4,'#111');p.dot(24,3,R);
-    if(fr==='S')p.rect(25,2,2,4,PAL.orange);
-    p.line(12,18,18,19,Md,3);p.rect(18,17,4,5,M);p.dot(22,17,Ml);p.dot(22,21,Ml);p.dot(23,19,Ml);
-    p.ell(12,12,3.6,3.6,Md);p.ell(12,12,2.8,2.8,Ml);p.rect(13,11,3,2,'#111');p.rect(14,11,2,1,R);
-    p.dot(7,12,R);p.dot(8,11,'#ff8090');for(let i=0;i<3;i++)p.dot(4,9+i*3,Ml);
-    return c}
   if(type==='dog'){ // chrome mech-hound: servo legs, armoured hull, sensor bar instead of eyes
     const k=fr==='S'?2:0,J='#1a1d24';
     for(const[hx,hy,fx,fy]of[[8,9,5-k,4],[8,15,5+k,20],[15,9,18+k,4],[15,15,18-k,20]]){const mx=(hx+fx)/2+(fx>hx?1:-1),my=(hy+fy)/2;

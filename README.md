@@ -13,14 +13,14 @@ Tap / click / Space advances the text, SKIP jumps ahead.
 **Interrogations:** in the hotel and the club there's an informant (suit, "INTERROGATE"). He runs away, a shot or a hit only knocks him down, and a takedown starts the interrogation.
 The informants talk about the Antagonist like a street legend.
 
-**Boss — THE ANTAGONIST:** a full-borg giant cyborg, no organics left. Bullets, blades and knives bounce off his chrome. Abilities (faster when enraged):
-- **Shoulder cannon:** 12-round burst, orange fan telegraph.
+**Boss: THE ANTAGONIST.** A full-borg giant cyborg in matte carbon with red seams and a visor slit. No organics left. Bullets, blades and knives bounce off his chrome. Abilities (faster when enraged):
+- **Shoulder cannon:** 7-round burst, orange fan telegraph.
 - **Charge:** red line, then a dash that knocks everything over.
-- **Missiles:** 3 homing rockets.
+- **Missiles:** 2 homing rockets.
 - **Ground slam:** red ring, shockwave in close range.
-- Calls in drones after each takedown.
+- Calls in a drone after each takedown.
 
-Knock him down (melee, door, dash, body throw, or 10 bullet hits) and finish him three times; only RED STORM and PING hacks work on him.
+Knock him down (melee, door, dash, body throw, or 6 bullet hits) and finish him three times; only RED STORM and PING hacks work on him.
 
 **Red Tempest Deck:** you get it from the Antagonist's chassis (8 RAM, 3 slots).
 It comes with the pre-installed quickhack **RED STORM**: red lightning jumps from the target to every enemy standing close by (up to 8) and fries them.
@@ -63,7 +63,20 @@ Immunoblockers can't be bought; the story decides when you get them.
 **Rules:** an informant only talks once every fighter on the floor is dead. Turrets and cameras power down when that happens. Hacked turrets (FRIENDLY FIRE) get a green ring and laser.
 Death screen: CHANGE LOADOUT needs a second tap and continues the floor you're on with the new gear.
 
-**iPad fullscreen:** Safari's fullscreen mode has system swipe gestures that interfere with the sticks, so the game doesn't use it on iPad.
+**Music:** four procedural darksynth tracks, all generated in code: menu/story, fight, floor cleared and boss. The game switches between them on the beat. In pause, on the death screen and during interrogations the music is muffled. Psychosis bends it (detune, tape stops, stutters).
+
+**Test mode** (pause menu or job screen):
+- god mode
+- skip floor
+- phantoms on/off
+- unlock all jobs
+- sound test: force any track and turn up a psychosis slider
+
+**Phantoms:** at most one per floor. Watch for the cyan flicker. They can't hurt you, not even in your head.
+
+**Boss checkpoint:** every takedown on the Antagonist counts. Die after one and he's still down to two.
+
+ Safari's fullscreen mode has system swipe gestures that interfere with the sticks, so the game doesn't use it on iPad.
 For real fullscreen: Share → *Add to Home Screen*, then start from the icon.
 
 ## Flow
